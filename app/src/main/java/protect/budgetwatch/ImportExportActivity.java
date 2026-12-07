@@ -1,582 +1,377 @@
 package protect.budgetwatch;
 
-import android.Manifest;
-import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
-import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.AsyncTask;
-import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
-import androidx.annotation.NonNull;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
-import androidx.core.content.FileProvider;
-import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
+import android.provider.OpenableColumns;
 import android.util.Log;
-import android.view.MenuItem;
 import android.view.View;
 import android.webkit.MimeTypeMap;
-import android.widget.ArrayAdapter;
-import android.widget.Button;
-import android.widget.DatePicker;
-import android.widget.Spinner;
 import android.widget.TextView;
-import android.widget.Toast;
 
-import com.google.common.base.Optional;
-import com.google.common.collect.ImmutableMap;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.FileProvider;
+import androidx.core.util.Pair;
+
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.datepicker.MaterialDatePicker;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.text.DateFormat;
-import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.List;
-import java.util.Map;
+import java.util.Date;
 
+/**
+ * Streamlined Backup & Restore screen supporting CSV and JSON via Android Storage Access Framework.
+ */
 public class ImportExportActivity extends AppCompatActivity
 {
     private static final String TAG = "BudgetWatch";
+    private static final String EXPORT_BASE_NAME = "BudgetWatch";
 
-    private static final int PERMISSIONS_EXTERNAL_STORAGE = 1;
-    private static final int CHOOSE_EXPORT_FILE = 2;
+    private MaterialButtonToggleGroup exportFormatToggle;
+    private TextView exportDateRangeText;
+    private MaterialButton clearDateRangeButton;
 
-    private ImportExportTask importExporter;
-    private Map<String, DataFormat> _fileFormatMap;
-    private Long exportStartDateMs;
-    private Long exportEndDateMs;
+    private ImportExportTask activeTask;
+    private Long exportStartDateMs = null;
+    private Long exportEndDateMs = null;
+    private DataFormat pendingExportFormat = DataFormat.CSV;
 
-    private final String exportFilename = "BudgetWatch";
+    private final ActivityResultLauncher<Intent> createExportDocLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result ->
+            {
+                if (result.getResultCode() != RESULT_OK || result.getData() == null)
+                {
+                    return;
+                }
+                Uri uri = result.getData().getData();
+                if (uri == null)
+                {
+                    return;
+                }
+                exportToUri(uri, pendingExportFormat);
+            });
+
+    private final ActivityResultLauncher<Intent> openImportDocLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result ->
+            {
+                if (result.getResultCode() != RESULT_OK || result.getData() == null)
+                {
+                    return;
+                }
+                Uri uri = result.getData().getData();
+                if (uri == null)
+                {
+                    return;
+                }
+                importFromUri(uri);
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.import_export_activity);
-        Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
+
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
-        ActionBar actionBar = getSupportActionBar();
-        if(actionBar != null)
+        toolbar.setNavigationOnClickListener(v -> finish());
+
+        exportFormatToggle = findViewById(R.id.exportFormatToggle);
+        exportDateRangeText = findViewById(R.id.exportDateRangeText);
+        clearDateRangeButton = findViewById(R.id.btnClearExportDateRange);
+
+        findViewById(R.id.btnExportDateRange).setOnClickListener(v -> showDateRangePicker());
+        clearDateRangeButton.setOnClickListener(v ->
         {
-            actionBar.setDisplayHomeAsUpEnabled(true);
+            exportStartDateMs = null;
+            exportEndDateMs = null;
+            exportDateRangeText.setText(R.string.allDates);
+            clearDateRangeButton.setVisibility(View.GONE);
+        });
+
+        findViewById(R.id.btnExportSave).setOnClickListener(v -> launchSaveExportPicker());
+        findViewById(R.id.btnExportShare).setOnClickListener(v -> exportAndShare());
+        findViewById(R.id.btnImportChooseFile).setOnClickListener(v -> launchImportPicker());
+    }
+
+    private DataFormat getSelectedExportFormat()
+    {
+        return exportFormatToggle.getCheckedButtonId() == R.id.btnFormatJson
+                ? DataFormat.JSON
+                : DataFormat.CSV;
+    }
+
+    private void showDateRangePicker()
+    {
+        MaterialDatePicker.Builder<Pair<Long, Long>> builder = MaterialDatePicker.Builder.dateRangePicker()
+                .setTitleText(R.string.selectDateRangeTitle);
+        if (exportStartDateMs != null && exportEndDateMs != null)
+        {
+            builder.setSelection(new Pair<>(
+                    CalendarUtil.localMsToUtcPickerMs(exportStartDateMs),
+                    CalendarUtil.localMsToUtcPickerMs(exportEndDateMs)
+            ));
         }
 
-        _fileFormatMap = ImmutableMap.<String, DataFormat>builder()
-                .put(getResources().getString(R.string.csv), DataFormat.CSV)
-                .put(getResources().getString(R.string.json), DataFormat.JSON)
-                .put(getResources().getString(R.string.zip), DataFormat.ZIP)
-                .build();
-
-        final Optional<File> sdcardDir = Optional.fromNullable(this.getExternalFilesDir(null));
-
-        for(int id : new int[]{R.id.importFileFormatSpinner, R.id.exportFileFormatSpinner})
+        MaterialDatePicker<Pair<Long, Long>> picker = builder.build();
+        picker.addOnPositiveButtonClickListener(selection ->
         {
-            final Spinner fileFormatSpinner = (Spinner) findViewById(id);
-            List<String> names = new ArrayList<>(_fileFormatMap.keySet());
-            ArrayAdapter<String> dataAdapter = new ArrayAdapter<>(this,
-                    android.R.layout.simple_spinner_item, names);
-            dataAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-            fileFormatSpinner.setAdapter(dataAdapter);
-        }
-
-        Button dateRangeButton = (Button)findViewById(R.id.dateRangeSelectButton);
-        dateRangeButton.setOnClickListener(new View.OnClickListener()
-        {
-            @Override
-            public void onClick(View v)
+            if (selection != null && selection.first != null && selection.second != null)
             {
-                android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(ImportExportActivity.this);
-                builder.setTitle(R.string.exportDateRangeHelp);
-                final View datePickerView = getLayoutInflater().inflate(R.layout.budget_date_picker_layout, null, false);
-                builder.setView(datePickerView);
-                builder.setNegativeButton(R.string.cancel, new DialogInterface.OnClickListener()
+                exportStartDateMs = CalendarUtil.utcPickerMsToLocalStartOfDay(selection.first);
+                exportEndDateMs = CalendarUtil.utcPickerMsToLocalEndOfDay(selection.second);
+
+                DateFormat df = DateFormat.getDateInstance(DateFormat.MEDIUM);
+                String range = df.format(new Date(exportStartDateMs))
+                        + " – "
+                        + df.format(new Date(exportEndDateMs));
+                exportDateRangeText.setText(range);
+                clearDateRangeButton.setVisibility(View.VISIBLE);
+            }
+        });
+        picker.show(getSupportFragmentManager(), "export_date_range");
+    }
+
+    private void launchSaveExportPicker()
+    {
+        pendingExportFormat = getSelectedExportFormat();
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(pendingExportFormat.mimetype());
+        intent.putExtra(Intent.EXTRA_TITLE, EXPORT_BASE_NAME + "." + pendingExportFormat.extension());
+        createExportDocLauncher.launch(intent);
+    }
+
+    private void exportToUri(Uri uri, DataFormat format)
+    {
+        try
+        {
+            OutputStream outputStream = getContentResolver().openOutputStream(uri);
+            if (outputStream == null)
+            {
+                showResultDialog(false, true, null);
+                return;
+            }
+            activeTask = new ImportExportTask(
+                    this,
+                    format,
+                    outputStream,
+                    success -> showResultDialog(success, true, null),
+                    exportStartDateMs,
+                    exportEndDateMs
+            );
+            activeTask.execute();
+        }
+        catch (FileNotFoundException e)
+        {
+            Log.e(TAG, "Failed to open export destination URI", e);
+            showResultDialog(false, true, null);
+        }
+    }
+
+    private void exportAndShare()
+    {
+        DataFormat format = getSelectedExportFormat();
+        File exportDir = getExternalFilesDir(null);
+        if (exportDir == null)
+        {
+            exportDir = getCacheDir();
+        }
+        final File exportFile = new File(exportDir, EXPORT_BASE_NAME + "." + format.extension());
+
+        activeTask = new ImportExportTask(
+                this,
+                format,
+                exportFile,
+                success ->
                 {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which)
+                    if (success)
                     {
-                        dialog.cancel();
+                        Uri outputUri = FileProvider.getUriForFile(
+                                ImportExportActivity.this,
+                                BuildConfig.APPLICATION_ID,
+                                exportFile
+                        );
+                        Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                        sendIntent.putExtra(Intent.EXTRA_STREAM, outputUri);
+                        sendIntent.setType(format.mimetype());
+                        sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(sendIntent, getString(R.string.sendLabel)));
                     }
-                });
-                builder.setPositiveButton(R.string.set, new DialogInterface.OnClickListener()
-                {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which)
+                    else
                     {
-                        DatePicker startDatePicker = (DatePicker) datePickerView.findViewById(R.id.startDate);
-                        DatePicker endDatePicker = (DatePicker) datePickerView.findViewById(R.id.endDate);
-
-                        long startDateMs = CalendarUtil.getStartOfDayMs(startDatePicker.getYear(),
-                                startDatePicker.getMonth(), startDatePicker.getDayOfMonth());
-                        long endDateMs = CalendarUtil.getEndOfDayMs(endDatePicker.getYear(),
-                                endDatePicker.getMonth(), endDatePicker.getDayOfMonth());
-
-                        if (startDateMs > endDateMs)
-                        {
-                            Toast.makeText(ImportExportActivity.this, R.string.startDateAfterEndDate, Toast.LENGTH_LONG).show();
-                            return;
-                        }
-
-                        exportStartDateMs = startDateMs;
-                        exportEndDateMs = endDateMs;
-
-                        final Calendar date = Calendar.getInstance();
-
-                        date.setTimeInMillis(exportStartDateMs);
-                        String startDateString = DateFormat.getDateInstance(DateFormat.SHORT).format(date.getTime());
-
-                        date.setTimeInMillis(exportEndDateMs);
-                        String endDateString = DateFormat.getDateInstance(DateFormat.SHORT).format(date.getTime());
-
-                        String dateRangeFormat = getResources().getString(R.string.dateRangeFormat);
-                        String dateRangeString = String.format(dateRangeFormat, startDateString, endDateString);
-                        TextView dateRangeText = (TextView)findViewById(R.id.dateRangeText);
-                        dateRangeText.setText(dateRangeString);
+                        showResultDialog(false, true, null);
                     }
-                });
-
-                builder.show();
-            }
-        });
-
-        Button exportButton = (Button)findViewById(R.id.exportButton);
-        exportButton.setOnClickListener(new View.OnClickListener()
-        {
-            @Override
-            public void onClick(View v)
-            {
-                startExport(getSelectedFormat(R.id.exportFileFormatSpinner), sdcardDir);
-            }
-        });
-        if(!sdcardDir.isPresent()) {
-            exportButton.setVisibility(View.INVISIBLE);
-        }
-
-        // Check that there is an activity that can bring up a file chooser
-        final Intent intentPickAction = new Intent(Intent.ACTION_PICK);
-
-        Button importFilesystem = (Button) findViewById(R.id.importOptionFilesystemButton);
-        importFilesystem.setOnClickListener(new View.OnClickListener()
-        {
-            @Override
-            public void onClick(View v)
-            {
-                chooseFileWithIntent(intentPickAction);
-            }
-        });
-
-        if(isCallable(getApplicationContext(), intentPickAction) == false)
-        {
-            findViewById(R.id.dividerImportFilesystem).setVisibility(View.GONE);
-            findViewById(R.id.importOptionFilesystemTitle).setVisibility(View.GONE);
-            findViewById(R.id.importOptionFilesystemExplanation).setVisibility(View.GONE);
-            importFilesystem.setVisibility(View.GONE);
-        }
-
-
-        // Check that there is an application that can find content
-        final Intent intentGetContentAction = new Intent(Intent.ACTION_GET_CONTENT);
-        intentGetContentAction.addCategory(Intent.CATEGORY_OPENABLE);
-        intentGetContentAction.setType("*/*");
-
-        Button importApplication = (Button) findViewById(R.id.importOptionApplicationButton);
-        importApplication.setOnClickListener(new View.OnClickListener()
-        {
-            @Override
-            public void onClick(View v)
-            {
-                chooseFileWithIntent(intentGetContentAction);
-            }
-        });
-
-        if(isCallable(getApplicationContext(), intentGetContentAction) == false)
-        {
-            findViewById(R.id.dividerImportApplication).setVisibility(View.GONE);
-            findViewById(R.id.importOptionApplicationTitle).setVisibility(View.GONE);
-            findViewById(R.id.importOptionApplicationExplanation).setVisibility(View.GONE);
-            importApplication.setVisibility(View.GONE);
-        }
-
-
-        // This option, to import from the fixed location, should always be present
-
-        Button importButton = (Button)findViewById(R.id.importOptionFixedButton);
-        importButton.setOnClickListener(new View.OnClickListener()
-        {
-            @Override
-            public void onClick(View v)
-            {
-                if(!sdcardDir.isPresent()) {
-                    Log.w(TAG, "Unable to import from location, there is no directory");
-                    return;
-                }
-                DataFormat format = getSelectedFormat(R.id.importFileFormatSpinner);
-                File importFile = new File(sdcardDir.get(), exportFilename + "." + format.extension());
-
-                Uri uri = Uri.fromFile(importFile);
-                try
-                {
-                    FileInputStream stream = new FileInputStream(importFile);
-                    Log.d(TAG, "Starting import from fixed location: " + importFile.getAbsolutePath());
-                    startImport(format, stream, uri);
-                }
-                catch(FileNotFoundException e)
-                {
-                    Log.e(TAG, "Could not import file " + importFile.getAbsolutePath(), e);
-                    onImportComplete(false, uri);
-                }
-            }
-        });
-        if(!sdcardDir.isPresent()) {
-            importButton.setVisibility(View.INVISIBLE);
-        }
+                },
+                exportStartDateMs,
+                exportEndDateMs
+        );
+        activeTask.execute();
     }
 
-    private DataFormat getSelectedFormat(int id)
+    private void launchImportPicker()
     {
-        final Spinner fileFormatSpinner = (Spinner) findViewById(id);
-        String name = (String)fileFormatSpinner.getSelectedItem();
-        DataFormat format = _fileFormatMap.get(name);
-        return format;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                "text/csv",
+                "text/comma-separated-values",
+                "application/csv",
+                "text/plain",
+                "application/json",
+                "application/octet-stream"
+        });
+        openImportDocLauncher.launch(intent);
     }
 
-    private void startImport(DataFormat format, final InputStream target, final Uri targetUri)
+    private void importFromUri(Uri uri)
     {
-        ImportExportTask.TaskCompleteListener listener = new ImportExportTask.TaskCompleteListener()
+        String displayName = resolveDisplayName(uri);
+        DataFormat format = detectFormat(uri, displayName);
+        if (format == null)
         {
-            @Override
-            public void onTaskComplete(boolean success)
-            {
-                onImportComplete(success, targetUri);
-            }
-        };
-
-        String mimetype = getMimeType(targetUri);
-
-        if(format == null && mimetype != null)
-        {
-            // Attempt to guess the data format based on the extension
-            Log.d(TAG, "Attempting to determine file type for: " + mimetype);
-
-            for(Map.Entry<String, DataFormat> item : _fileFormatMap.entrySet())
-            {
-                DataFormat value = item.getValue();
-                if(mimetype.toLowerCase().equals(value.mimetype()))
-                {
-                    format = item.getValue();
-                    break;
-                }
-            }
-        }
-
-        if(format != null)
-        {
-            Log.d(TAG, "Starting import of file");
-            importExporter = new ImportExportTask(ImportExportActivity.this,
-                    format, target, listener);
-            importExporter.execute();
-        }
-        else
-        {
-            // If format is still null, then we do not know what to import
-            Log.w(TAG, "Could not import file because mimetype could not get determined");
-            onImportComplete(false, targetUri);
-
-            try
-            {
-                target.close();
-            }
-            catch (IOException e)
-            {
-                Log.w(TAG, "Failed to close stream during import", e);
-            }
-        }
-    }
-
-    private void startExport(final DataFormat format, Optional<File> sdcardDir)
-    {
-        if(!sdcardDir.isPresent()) {
-            Log.w(TAG, "Unable to export to storage, there is no folder to export to");
+            showResultDialog(false, false, displayName);
             return;
         }
 
-        final File exportFile = new File(sdcardDir.get(), exportFilename + "." + format.extension());
-
-        ImportExportTask.TaskCompleteListener listener = new ImportExportTask.TaskCompleteListener()
+        try
         {
-            @Override
-            public void onTaskComplete(boolean success)
+            InputStream inputStream = getContentResolver().openInputStream(uri);
+            if (inputStream == null)
             {
-                onExportComplete(success, exportFile, format);
+                showResultDialog(false, false, displayName);
+                return;
             }
-        };
-
-        importExporter = new ImportExportTask(ImportExportActivity.this,
-                format, exportFile, listener, exportStartDateMs, exportEndDateMs);
-        importExporter.execute();
+            activeTask = new ImportExportTask(
+                    this,
+                    format,
+                    inputStream,
+                    success -> showResultDialog(success, false, displayName)
+            );
+            activeTask.execute();
+        }
+        catch (FileNotFoundException e)
+        {
+            Log.e(TAG, "Failed to open import file", e);
+            showResultDialog(false, false, displayName);
+        }
     }
 
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String permissions[], @NonNull int[] grantResults)
+    DataFormat detectFormat(Uri uri, String displayName)
     {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if(requestCode == PERMISSIONS_EXTERNAL_STORAGE)
+        if (displayName != null)
         {
-            // If request is cancelled, the result arrays are empty.
-            boolean success = grantResults.length > 0;
-
-            for(int grant : grantResults)
+            String lower = displayName.toLowerCase();
+            if (lower.endsWith(".json"))
             {
-                if(grant != PackageManager.PERMISSION_GRANTED)
+                return DataFormat.JSON;
+            }
+            if (lower.endsWith(".csv"))
+            {
+                return DataFormat.CSV;
+            }
+        }
+
+        String ext = MimeTypeMap.getFileExtensionFromUrl(uri.toString());
+        if ("json".equalsIgnoreCase(ext))
+        {
+            return DataFormat.JSON;
+        }
+        if ("csv".equalsIgnoreCase(ext))
+        {
+            return DataFormat.CSV;
+        }
+
+        if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()))
+        {
+            String mimeType = getContentResolver().getType(uri);
+            if (mimeType != null)
+            {
+                String lowerMime = mimeType.toLowerCase();
+                if (lowerMime.contains("json"))
                 {
-                    success = false;
+                    return DataFormat.JSON;
+                }
+                if (lowerMime.contains("csv") || lowerMime.equals("text/comma-separated-values"))
+                {
+                    return DataFormat.CSV;
                 }
             }
-
-            if(success == false)
-            {
-                // External storage permission rejected, inform user that
-                // import/export is prevented
-                Toast.makeText(getApplicationContext(), R.string.noExternalStoragePermissionError,
-                        Toast.LENGTH_LONG).show();
-            }
-
         }
+        return null;
+    }
+
+    private String resolveDisplayName(Uri uri)
+    {
+        if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()))
+        {
+            try (Cursor cursor = getContentResolver().query(uri, null, null, null, null))
+            {
+                if (cursor != null && cursor.moveToFirst())
+                {
+                    int nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                    if (nameIdx >= 0)
+                    {
+                        String name = cursor.getString(nameIdx);
+                        if (name != null && !name.isEmpty())
+                        {
+                            return name;
+                        }
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Log.w(TAG, "Unable to query display name for URI", e);
+            }
+        }
+        String lastSegment = uri.getLastPathSegment();
+        return lastSegment != null ? lastSegment : uri.toString();
+    }
+
+    private void showResultDialog(boolean success, boolean isExport, String filename)
+    {
+        int titleId;
+        String message;
+        if (isExport)
+        {
+            titleId = success ? R.string.exportSuccessfulTitle : R.string.exportFailedTitle;
+            message = getString(success ? R.string.exportCompleteMessage : R.string.exportFailedMessage);
+        }
+        else
+        {
+            titleId = success ? R.string.importSuccessfulTitle : R.string.importFailedTitle;
+            String label = filename != null ? filename : "";
+            message = getString(success ? R.string.importedFrom : R.string.importFailed, label);
+        }
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(titleId)
+                .setMessage(message)
+                .setPositiveButton(R.string.ok, null)
+                .show();
     }
 
     @Override
     protected void onDestroy()
     {
-        if(importExporter != null && importExporter.getStatus() != AsyncTask.Status.RUNNING)
+        if (activeTask != null && activeTask.getStatus() == AsyncTask.Status.RUNNING)
         {
-            importExporter.cancel(true);
+            activeTask.cancel(true);
         }
         super.onDestroy();
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item)
-    {
-        int id = item.getItemId();
-
-        if(id == android.R.id.home)
-        {
-            finish();
-            return true;
-        }
-
-        return super.onOptionsItemSelected(item);
-    }
-
-    public String getMimeType(Uri uri)
-    {
-        String mimeType = null;
-
-        String fileExtension = MimeTypeMap.getFileExtensionFromUrl(uri.toString());
-        if(fileExtension != null)
-        {
-            fileExtension = fileExtension.toLowerCase();
-            for(DataFormat format : DataFormat.values())
-            {
-                if(fileExtension.equals(format.name().toLowerCase()))
-                {
-                    mimeType = format.mimetype();
-                    break;
-                }
-            }
-        }
-
-        if(mimeType == null && uri.getScheme() != null && uri.getScheme().equals(ContentResolver.SCHEME_CONTENT))
-        {
-            ContentResolver cr = getContentResolver();
-            mimeType = cr.getType(uri);
-
-            if(mimeType != null)
-            {
-                if(mimeType.equals("text/comma-separated-values"))
-                {
-                    mimeType = "text/csv";
-                }
-            }
-        }
-
-        return mimeType;
-    }
-
-    private void onImportComplete(boolean success, Uri path)
-    {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-
-        if(success)
-        {
-            builder.setTitle(R.string.importSuccessfulTitle);
-        }
-        else
-        {
-            builder.setTitle(R.string.importFailedTitle);
-        }
-
-        int messageId = success ? R.string.importedFrom : R.string.importFailed;
-        final String template = getResources().getString(messageId);
-
-        // Get the filename of the file being imported
-        String filename = path.toString();
-
-        final String message = String.format(template, filename);
-        builder.setMessage(message);
-        builder.setNeutralButton(R.string.ok, new DialogInterface.OnClickListener()
-        {
-            @Override
-            public void onClick(DialogInterface dialog, int which)
-            {
-                dialog.dismiss();
-            }
-        });
-
-        builder.create().show();
-    }
-
-    private void onExportComplete(boolean success, final File path, final DataFormat format)
-    {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-
-        if(success)
-        {
-            builder.setTitle(R.string.exportSuccessfulTitle);
-        }
-        else
-        {
-            builder.setTitle(R.string.exportFailedTitle);
-        }
-
-        int messageId = success ? R.string.exportedTo : R.string.exportFailed;
-
-        final String template = getResources().getString(messageId);
-        final String message = String.format(template, path.getAbsolutePath());
-        builder.setMessage(message);
-        builder.setNeutralButton(R.string.ok, new DialogInterface.OnClickListener()
-        {
-            @Override
-            public void onClick(DialogInterface dialog, int which)
-            {
-                dialog.dismiss();
-            }
-        });
-
-        if(success)
-        {
-            final CharSequence sendLabel = ImportExportActivity.this.getResources().getText(R.string.sendLabel);
-
-            builder.setPositiveButton(sendLabel, new DialogInterface.OnClickListener()
-            {
-                @Override
-                public void onClick(DialogInterface dialog, int which)
-                {
-                    Uri outputUri = FileProvider.getUriForFile(ImportExportActivity.this, BuildConfig.APPLICATION_ID, path);
-                    Intent sendIntent = new Intent(Intent.ACTION_SEND);
-                    sendIntent.putExtra(Intent.EXTRA_STREAM, outputUri);
-                    sendIntent.setType(format.mimetype());
-
-                    // set flag to give temporary permission to external app to use the FileProvider
-                    sendIntent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-
-                    ImportExportActivity.this.startActivity(Intent.createChooser(sendIntent,
-                            sendLabel));
-
-                    dialog.dismiss();
-                }
-            });
-        }
-
-        builder.create().show();
-    }
-
-    /**
-     * Determines if there is at least one activity that can perform the given intent
-     */
-    private boolean isCallable(Context context, final Intent intent)
-    {
-        PackageManager manager = context.getPackageManager();
-        if(manager == null)
-        {
-            return false;
-        }
-
-        List<ResolveInfo> list = manager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY);
-
-        for(ResolveInfo info : list)
-        {
-            if(info.activityInfo.exported)
-            {
-                // There is one activity which is available to be called
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private void chooseFileWithIntent(Intent intent)
-    {
-        try
-        {
-            startActivityForResult(intent, CHOOSE_EXPORT_FILE);
-        }
-        catch (ActivityNotFoundException e)
-        {
-            Log.e(TAG, "No activity found to handle intent", e);
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data)
-    {
-        super.onActivityResult(requestCode, resultCode, data);
-
-        if (resultCode != RESULT_OK || requestCode != CHOOSE_EXPORT_FILE)
-        {
-            Log.w(TAG, "Failed onActivityResult(), result=" + resultCode);
-            return;
-        }
-
-        Uri uri = data.getData();
-        if(uri == null)
-        {
-            Log.e(TAG, "Activity returned a NULL URI");
-            return;
-        }
-
-        try
-        {
-            InputStream reader;
-
-            if(uri.getScheme() != null)
-            {
-                reader = getContentResolver().openInputStream(uri);
-            }
-            else
-            {
-                reader = new FileInputStream(new File(uri.toString()));
-            }
-
-            Log.e(TAG, "Starting file import with: " + uri.toString());
-            startImport(null, reader, uri);
-        }
-        catch(FileNotFoundException e)
-        {
-            Log.e(TAG, "Failed to import file: " + uri.toString(), e);
-            onImportComplete(false, uri);
-        }
     }
 }
