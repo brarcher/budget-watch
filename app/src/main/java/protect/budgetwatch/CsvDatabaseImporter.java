@@ -199,23 +199,8 @@ public class CsvDatabaseImporter implements DatabaseImporter
         String note = extractString(DBHelper.TransactionDbIds.NOTE, record, "");
         long dateMs = extractLong(DBHelper.TransactionDbIds.DATE, record);
 
-        String receipt = "";
-        String potentialReceipt = extractString(DBHelper.TransactionDbIds.RECEIPT, record, "");
-        if(potentialReceipt.length() > 0)
-        {
-            // There is a receipt here. If the file actually exists, go with it
-            File dir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES);
-            if(dir != null)
-            {
-                File imageFile = new File(dir, potentialReceipt);
-                if(imageFile.isFile())
-                {
-                    receipt = imageFile.getAbsolutePath();
-                }
-            }
-        }
-
-        helper.insertTransaction(database, id, type, description, account, budget, value, note, dateMs, receipt);
+        // Legacy receipt column is accepted for backward compatibility and ignored.
+        helper.insertTransaction(database, id, type, description, account, budget, value, note, dateMs, "");
     }
 
     /**

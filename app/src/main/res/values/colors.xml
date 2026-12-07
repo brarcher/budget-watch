@@ -1,12 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#3F51B5</color>
-    <color name="colorPrimaryDark">#303F9F</color>
-    <color name="colorAccent">#FF4081</color>
-    <color name="white">#FFFFFF</color>
-    <color name="grey">#4b4b4b</color>
+    <!-- Primary Deep Teal Material 3 Light Palette -->
+    <color name="brand_primary">#0D6E6E</color>
+    <color name="brand_on_primary">#FFFFFF</color>
+    <color name="brand_primary_container">#C7ECEC</color>
+    <color name="brand_on_primary_container">#002020</color>
+    <color name="brand_secondary">#4A6363</color>
+    <color name="brand_on_secondary">#FFFFFF</color>
+    <color name="brand_secondary_container">#CCE8E7</color>
+    <color name="brand_on_secondary_container">#051F1F</color>
 
-    <color name="inputContrastBackground">#F8F8F8</color>
-    <color name="inputBackground">#FFFFFF</color>
-    <color name="inputBorder">#DDDDDD</color>
+    <!-- Surfaces & Neutrals -->
+    <color name="app_background">#F4F7F7</color>
+    <color name="card_surface">#FFFFFF</color>
+    <color name="card_stroke">#DFE7E7</color>
+    <color name="search_surface">#E6EFEF</color>
+    <color name="tag_surface">#E8F0F0</color>
+    <color name="text_primary">#141D1D</color>
+    <color name="text_secondary">#566666</color>
+    <color name="divider_subtle">#E4ECEC</color>
+
+    <!-- Semantic Budget & Cash Flow Colors -->
+    <color name="status_good">#16A34A</color>
+    <color name="status_good_track">#D9F2E2</color>
+    <color name="status_good_bg">#DCFCE7</color>
+    <color name="status_good_text">#166534</color>
+
+    <color name="status_warning">#D97706</color>
+    <color name="status_warning_track">#FDE6C4</color>
+    <color name="status_warning_bg">#FEF3C7</color>
+    <color name="status_warning_text">#92400E</color>
+
+    <color name="status_danger">#DC2626</color>
+    <color name="status_danger_track">#FAD7D7</color>
+    <color name="status_danger_bg">#FEE2E2</color>
+    <color name="status_danger_text">#991B1B</color>
+
+    <color name="revenue_amount">#15803D</color>
+    <color name="expense_amount">#141D1D</color>
+    <color name="progress_track_primary">#D6E8E8</color>
 </resources>

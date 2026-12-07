@@ -1,444 +1,263 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                                                 xmlns:app="http://schemas.android.com/apk/res-auto"
-                                                 android:layout_width="match_parent"
-                                                 android:layout_height="match_parent"
-                                                 android:background="@color/inputContrastBackground"
-                                                 android:fitsSystemWindows="true">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/app_background"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:theme="@style/AppTheme.AppBarOverlay">
+        android:layout_height="?attr/actionBarSize"
+        android:background="@color/app_background"
+        app:navigationIcon="@drawable/ic_close"
+        app:navigationIconTint="@color/text_primary"
+        app:title="@string/newTransactionTitle"
+        app:titleTextAppearance="@style/TextAppearance.Material3.TitleLarge"
+        app:titleTextColor="@color/text_primary" />
 
-        <androidx.appcompat.widget.Toolbar
-            android:id="@+id/toolbar"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="?attr/colorPrimary"
-            app:popupTheme="@style/AppTheme.PopupOverlay" />
-
-    </com.google.android.material.appbar.AppBarLayout>
-
-    <ScrollView android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:background="@color/inputContrastBackground"
-                app:layout_behavior="@string/appbar_scrolling_view_behavior">
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
-            <TableLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                         android:layout_width="fill_parent"
-                         android:layout_height="wrap_content"
-                         android:stretchColumns="1"
-                         android:background="@color/inputContrastBackground">
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="24dp">
 
-                <!-- Name -->
-                <View
-                    android:layout_height="@dimen/inputBorderThickness"
-                    android:layout_width="match_parent"
-                    android:background="@color/inputBorder" />
-                <TableRow
-                    android:background="@color/inputBackground"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-                    <View
-                        android:gravity="start"
-                        android:layout_height="match_parent"
-                        android:layout_width="@dimen/inputBorderThickness"
-                        android:background="@color/inputBorder" />
+            <!-- Expense / Revenue Segmented Toggle -->
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/transactionTypeToggle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:checkedButton="@id/btnTypeExpense"
+                app:selectionRequired="true"
+                app:singleSelection="true">
 
-                    <LinearLayout
-                        android:orientation="horizontal"
-                        android:layout_column="1"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
-                        <TextView
-                            android:text="@string/name"
-                            android:labelFor="@+id/name"
-                            android:layout_height="wrap_content"
-                            android:layout_width="wrap_content"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize"/>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTypeExpense"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:text="@string/expenseSingular" />
 
-                        <EditText
-                            android:id="@+id/nameEdit"
-                            android:inputType="textCapWords"
-                            android:layout_height="wrap_content"
-                            android:layout_width="match_parent"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize" />
-                        <TextView
-                            android:id="@+id/nameView"
-                            android:textIsSelectable="true"
-                            android:layout_height="wrap_content"
-                            android:layout_width="match_parent"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize"/>
-                    </LinearLayout>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTypeRevenue"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:text="@string/revenueSingular" />
 
-                    <View
-                        android:gravity="end"
-                        android:layout_height="match_parent"
-                        android:layout_width="@dimen/inputBorderThickness"
-                        android:background="@color/inputBorder" />
-                </TableRow>
+            </com.google.android.material.button.MaterialButtonToggleGroup>
 
-                <!-- Budget -->
-
-                <View
-                    android:layout_height="@dimen/inputBorderThickness"
-                    android:background="@color/inputBorder"
-                    android:layout_width="match_parent"/>
-                <TableRow
-                    android:background="@color/inputBackground"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-                    <View
-                        android:gravity="start"
-                        android:layout_height="match_parent"
-                        android:layout_width="@dimen/inputBorderThickness"
-                        android:background="@color/inputBorder" />
-
-                    <LinearLayout
-                        android:orientation="horizontal"
-                        android:layout_column="1"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
-                        <TextView
-                            android:text="@string/budget"
-                            android:labelFor="@+id/budgetSpinner"
-                            android:layout_height="wrap_content"
-                            android:layout_width="wrap_content"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize"/>
-
-                        <Spinner
-                            android:id="@+id/budgetSpinner"
-                            android:layout_height="wrap_content"
-                            android:layout_width="match_parent"
-                            android:paddingLeft="@dimen/inputPadding"
-                            android:paddingStart="@dimen/inputPadding"
-                            android:paddingRight="@dimen/inputPadding"
-                            android:paddingEnd="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize"
-                            android:drawSelectorOnTop="true" />
-
-                        <TextView
-                            android:id="@+id/budgetView"
-                            android:textIsSelectable="true"
-                            android:layout_height="wrap_content"
-                            android:layout_width="match_parent"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize"/>
-                    </LinearLayout>
-
-                    <View
-                        android:gravity="end"
-                        android:layout_height="match_parent"
-                        android:layout_width="@dimen/inputBorderThickness"
-                        android:background="@color/inputBorder" />
-                </TableRow>
-
-                <!-- Account -->
-
-                <View
-                    android:layout_height="@dimen/inputBorderThickness"
-                    android:background="@color/inputBorder"
-                    android:layout_width="match_parent"/>
-                <TableRow
-                    android:background="@color/inputBackground"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-                    <View
-                        android:gravity="start"
-                        android:layout_height="match_parent"
-                        android:layout_width="@dimen/inputBorderThickness"
-                        android:background="@color/inputBorder" />
-                    <LinearLayout
-                        android:orientation="horizontal"
-                        android:layout_column="1"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
-                        <TextView
-                            android:labelFor="@+id/account"
-                            android:text="@string/account"
-                            android:layout_height="wrap_content"
-                            android:layout_width="wrap_content"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize"/>
-
-                        <EditText
-                            android:id="@+id/accountEdit"
-                            android:inputType="textCapWords"
-                            android:layout_height="wrap_content"
-                            android:layout_width="match_parent"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize" />
-                        <TextView
-                            android:id="@+id/accountView"
-                            android:textIsSelectable="true"
-                            android:layout_height="wrap_content"
-                            android:layout_width="match_parent"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize"/>
-                    </LinearLayout>
-                    <View
-                        android:gravity="end"
-                        android:layout_height="match_parent"
-                        android:layout_width="@dimen/inputBorderThickness"
-                        android:background="@color/inputBorder" />
-                </TableRow>
-
-                <!-- Value -->
-                <View
-                    android:layout_height="@dimen/inputBorderThickness"
-                    android:background="@color/inputBorder"
-                    android:layout_width="match_parent"/>
-                <TableRow
-                    android:background="@color/inputBackground"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-                    <View
-                        android:gravity="start"
-                        android:layout_height="match_parent"
-                        android:layout_width="@dimen/inputBorderThickness"
-                        android:background="@color/inputBorder" />
-                    <LinearLayout
-                        android:orientation="horizontal"
-                        android:layout_column="1"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
-                        <TextView
-                            android:labelFor="@+id/value"
-                            android:text="@string/value"
-                            android:layout_height="wrap_content"
-                            android:layout_width="wrap_content"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize"/>
-
-                        <EditText
-                            android:id="@+id/valueEdit"
-                            android:inputType="numberDecimal"
-                            android:layout_height="wrap_content"
-                            android:layout_width="match_parent"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize" />
-                        <TextView
-                            android:id="@+id/valueView"
-                            android:textIsSelectable="true"
-                            android:layout_height="wrap_content"
-                            android:layout_width="match_parent"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize"/>
-                    </LinearLayout>
-                    <View
-                        android:gravity="end"
-                        android:layout_height="match_parent"
-                        android:layout_width="@dimen/inputBorderThickness"
-                        android:background="@color/inputBorder" />
-                </TableRow>
-
-                <!-- Note -->
-                <View
-                    android:layout_height="@dimen/inputBorderThickness"
-                    android:background="@color/inputBorder"
-                    android:layout_width="match_parent"/>
-                <TableRow
-                    android:background="@color/inputBackground"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-                    <View
-                        android:gravity="start"
-                        android:layout_height="match_parent"
-                        android:layout_width="@dimen/inputBorderThickness"
-                        android:background="@color/inputBorder" />
-                    <LinearLayout
-                        android:orientation="horizontal"
-                        android:layout_column="1"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
-                        <TextView
-                            android:labelFor="@+id/note"
-                            android:text="@string/note"
-                            android:layout_height="wrap_content"
-                            android:layout_width="wrap_content"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize"/>
-
-                        <EditText
-                            android:id="@+id/noteEdit"
-                            android:inputType="textCapWords"
-                            android:layout_height="wrap_content"
-                            android:layout_width="match_parent"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize" />
-                        <TextView
-                            android:id="@+id/noteView"
-                            android:textIsSelectable="true"
-                            android:layout_height="wrap_content"
-                            android:layout_width="match_parent"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize"/>
-                    </LinearLayout>
-                    <View
-                        android:gravity="end"
-                        android:layout_height="match_parent"
-                        android:layout_width="@dimen/inputBorderThickness"
-                        android:background="@color/inputBorder" />
-                </TableRow>
-
-                <!-- Date -->
-                <View
-                    android:layout_height="@dimen/inputBorderThickness"
-                    android:background="@color/inputBorder"
-                    android:layout_width="match_parent"/>
-                <TableRow
-                    android:background="@color/inputBackground"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-                    <View
-                        android:gravity="start"
-                        android:layout_height="match_parent"
-                        android:layout_width="@dimen/inputBorderThickness"
-                        android:background="@color/inputBorder" />
-                    <LinearLayout
-                        android:orientation="horizontal"
-                        android:layout_column="1"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
-                        <TextView
-                            android:labelFor="@+id/date"
-                            android:text="@string/date"
-                            android:layout_height="wrap_content"
-                            android:layout_width="wrap_content"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize"/>
-
-                        <EditText
-                            android:id="@+id/dateEdit"
-                            android:inputType="date"
-                            android:layout_height="wrap_content"
-                            android:layout_width="match_parent"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize" />
-                        <TextView
-                            android:id="@+id/dateView"
-                            android:textIsSelectable="true"
-                            android:layout_height="wrap_content"
-                            android:layout_width="match_parent"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize"/>
-                    </LinearLayout>
-                    <View
-                        android:gravity="end"
-                        android:layout_height="match_parent"
-                        android:layout_width="@dimen/inputBorderThickness"
-                        android:background="@color/inputBorder" />
-                </TableRow>
-
-                <View
-                    android:layout_height="@dimen/inputBorderThickness"
-                    android:background="@color/inputBorder"
-                    android:layout_width="match_parent"/>
-
-                <!-- Capture button(s) -->
+            <!-- Prominent Amount Input -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="20dp"
+                android:gravity="center"
+                android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/receiptLocation"
-                    android:visibility="gone"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"/>
+                    android:id="@+id/currencyPrefix"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="$"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="32sp"
+                    android:textStyle="bold" />
 
-                <TableRow
-                    android:background="@color/inputBackground"
-                    android:id="@+id/receiptLayout"
+                <EditText
+                    android:id="@+id/valueEdit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:backgroundTint="@color/brand_primary"
+                    android:gravity="center"
+                    android:hint="@string/amountHint"
+                    android:inputType="numberDecimal"
+                    android:minWidth="120dp"
+                    android:paddingHorizontal="8dp"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:textSize="36sp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
+
+            <!-- Merchant / Name -->
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/merchantNameHint"
+                app:boxBackgroundColor="@color/card_surface"
+                app:boxCornerRadiusBottomEnd="12dp"
+                app:boxCornerRadiusBottomStart="12dp"
+                app:boxCornerRadiusTopEnd="12dp"
+                app:boxCornerRadiusTopStart="12dp">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/nameEdit"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-                    <View
-                        android:gravity="start"
-                        android:layout_height="match_parent"
-                        android:layout_width="@dimen/inputBorderThickness"
-                        android:background="@color/inputBorder" />
-                    <LinearLayout
-                        android:orientation="horizontal"
-                        android:layout_column="1"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapWords"
+                    android:maxLines="1" />
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Budget Dropdown -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/budgetInputLayout"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:hint="@string/budget"
+                app:boxBackgroundColor="@color/card_surface"
+                app:boxCornerRadiusBottomEnd="12dp"
+                app:boxCornerRadiusBottomStart="12dp"
+                app:boxCornerRadiusTopEnd="12dp"
+                app:boxCornerRadiusTopStart="12dp">
+
+                <AutoCompleteTextView
+                    android:id="@+id/budgetDropdown"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="none" />
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Date Picker + Quick Chips -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="@string/date"
+                    app:boxBackgroundColor="@color/card_surface"
+                    app:boxCornerRadiusBottomEnd="12dp"
+                    app:boxCornerRadiusBottomStart="12dp"
+                    app:boxCornerRadiusTopEnd="12dp"
+                    app:boxCornerRadiusTopStart="12dp"
+                    app:startIconDrawable="@drawable/ic_calendar"
+                    app:startIconTint="@color/text_secondary">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/dateEdit"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
-                        <TextView
-                            android:text="@string/receipt"
-                            android:layout_height="wrap_content"
-                            android:layout_width="wrap_content"
-                            android:padding="@dimen/inputPadding"
-                            android:textSize="@dimen/inputSize"/>
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:cursorVisible="false"
+                        android:focusable="false"
+                        android:inputType="none" />
 
-                        <LinearLayout
-                            android:orientation="horizontal"
-                            android:layout_width="fill_parent"
-                            android:layout_height="wrap_content"
-                            android:baselineAligned="true"
-                            android:gravity="end"
-                            android:padding="@dimen/inputButtonPadding"
-                            android:visibility="gone"
-                            android:id="@+id/noReceiptButtonLayout">
-                            <Button android:id="@+id/captureButton"
-                                    android:layout_width="fill_parent"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/capture"
-                                    android:layout_weight="1.0"/>
-                        </LinearLayout>
+                </com.google.android.material.textfield.TextInputLayout>
 
-                        <LinearLayout
-                            android:orientation="horizontal"
-                            android:layout_width="fill_parent"
-                            android:layout_height="wrap_content"
-                            android:baselineAligned="true"
-                            android:gravity="end"
-                            android:padding="@dimen/inputButtonPadding"
-                            android:visibility="gone"
-                            android:id="@+id/hasReceiptButtonLayout">
-                            <Button android:id="@+id/viewButton"
-                                    android:layout_width="fill_parent"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/view"
-                                    android:layout_weight="1.0"/>
-                            <Button android:id="@+id/updateButton"
-                                    android:layout_width="fill_parent"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/update"
-                                    android:layout_weight="1.0"
-                                    android:visibility="gone"/>
-                        </LinearLayout>
-                    </LinearLayout>
-                    <View
-                        android:gravity="end"
-                        android:layout_height="match_parent"
-                        android:layout_width="@dimen/inputBorderThickness"
-                        android:background="@color/inputBorder" />
-                </TableRow>
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipToday"
+                    style="@style/BudgetWatch.FilterChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:checkable="true"
+                    android:text="@string/today" />
 
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipYesterday"
+                    style="@style/BudgetWatch.FilterChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:checkable="true"
+                    android:text="@string/yesterday" />
 
-                <View
-                    android:id="@+id/endingDivider"
-                    android:layout_height="@dimen/inputBorderThickness"
-                    android:background="@color/inputBorder"
-                    android:layout_width="match_parent"/>
+            </LinearLayout>
 
-                <!-- Ending spacer -->
+            <!-- Account (optional, with autocomplete) -->
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:hint="@string/accountOptionalHint"
+                app:boxBackgroundColor="@color/card_surface"
+                app:boxCornerRadiusBottomEnd="12dp"
+                app:boxCornerRadiusBottomStart="12dp"
+                app:boxCornerRadiusTopEnd="12dp"
+                app:boxCornerRadiusTopStart="12dp">
 
-                <TableRow
-                    android:background="@color/inputContrastBackground"
+                <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                    android:id="@+id/accountEdit"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-                    <Space
-                        android:layout_width="match_parent"
-                        android:layout_height="10dip"/>
-                </TableRow>
+                    android:layout_height="wrap_content"
+                    android:completionThreshold="1"
+                    android:inputType="textCapWords"
+                    android:maxLines="1"
+                    android:padding="16dp" />
 
-            </TableLayout>
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Note (optional) -->
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:hint="@string/noteOptionalHint"
+                app:boxBackgroundColor="@color/card_surface"
+                app:boxCornerRadiusBottomEnd="12dp"
+                app:boxCornerRadiusBottomStart="12dp"
+                app:boxCornerRadiusTopEnd="12dp"
+                app:boxCornerRadiusTopStart="12dp">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/noteEdit"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapSentences"
+                    android:maxLines="3" />
+
+            </com.google.android.material.textfield.TextInputLayout>
+
         </LinearLayout>
+
     </ScrollView>
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+    <!-- Prominent Bottom Save CTA -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/app_background"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="16dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSaveTransaction"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="@string/saveExpense"
+            android:textSize="16sp"
+            app:cornerRadius="26dp" />
+
+    </LinearLayout>
+
+</LinearLayout>

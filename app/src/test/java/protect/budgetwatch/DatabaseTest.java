@@ -45,7 +45,7 @@ public class DatabaseTest
         // Output logs emitted during tests so they may be accessed
         ShadowLog.stream = System.out;
 
-        Activity activity = Robolectric.setupActivity(BudgetViewActivity.class);
+        Activity activity = Robolectric.setupActivity(MainActivity.class);
         context = activity;
         db = new DBHelper(activity);
         nowMs = System.currentTimeMillis();
@@ -834,5 +834,56 @@ public class DatabaseTest
         assertEquals("", blankBudget.name);
         assertEquals(0, blankBudget.max);
         assertEquals(value, blankBudget.current);
+    }
+
+    @Test
+    public void testRenameBudgetUpdatesMatchingTransactions()
+    {
+        assertTrue(db.insertBudget("Food", 400));
+        assertTrue(db.insertTransaction(DBHelper.TransactionDbIds.EXPENSE, "Market", "Visa", "Food", 50.0, "", nowMs, ""));
+
+        assertTrue(db.renameBudget("Food", "Groceries", 550));
+        assertNull(db.getBudgetStoredOnly("Food"));
+
+        Budget renamed = db.getBudgetStoredOnly("Groceries");
+        assertNotNull(renamed);
+        assertEquals(550, renamed.max);
+
+        Transaction tx = db.getTransaction(1);
+        assertNotNull(tx);
+        assertEquals("Groceries", tx.budget);
+    }
+
+    @Test
+    public void testGetBudgetsForRangeExplicitAnnualMultiplier()
+    {
+        assertTrue(db.insertBudget("Groceries", 500));
+        assertTrue(db.insertTransaction(DBHelper.TransactionDbIds.EXPENSE, "Market", "Visa", "Groceries", 120.0, "", nowMs, ""));
+
+        List<Budget> ytd = db.getBudgetsForRange(nowMs, nowMs, 12);
+        assertEquals(1, ytd.size());
+        assertEquals(6000, ytd.get(0).max);
+        assertEquals(120, ytd.get(0).current);
+    }
+
+    @Test
+    public void testUnifiedSearchMatchesBudgetAndDistinctAccounts()
+    {
+        assertTrue(db.insertBudget("Utilities", 200));
+        assertTrue(db.insertTransaction(DBHelper.TransactionDbIds.EXPENSE, "Water Co", "Checking", "Utilities", 90.0, "bill", nowMs, ""));
+        assertTrue(db.insertTransaction(DBHelper.TransactionDbIds.REVENUE, "Paycheck", "Checking", "", 3000.0, "", nowMs, ""));
+
+        List<Transaction> matchedByBudget = db.getTransactionsUnified(null, null, "Utilities", null, null);
+        assertEquals(1, matchedByBudget.size());
+        assertEquals("Water Co", matchedByBudget.get(0).description);
+
+        DBHelper.PeriodTotals totals = db.getPeriodTotals(nowMs - 1000, nowMs + 1000);
+        assertEquals(90.0, totals.totalExpenses, 0.001);
+        assertEquals(3000.0, totals.totalRevenues, 0.001);
+        assertEquals(0.0, totals.unbudgetedExpenses, 0.001);
+
+        List<String> accounts = db.getDistinctAccounts();
+        assertEquals(1, accounts.size());
+        assertEquals("Checking", accounts.get(0));
     }
 }

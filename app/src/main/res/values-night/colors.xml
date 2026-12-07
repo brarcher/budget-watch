@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary Soft Teal Material 3 Dark Palette -->
+    <color name="brand_primary">#4FD1C5</color>
+    <color name="brand_on_primary">#003737</color>
+    <color name="brand_primary_container">#0F4C4C</color>
+    <color name="brand_on_primary_container">#B8F5EE</color>
+    <color name="brand_secondary">#B0CCCC</color>
+    <color name="brand_on_secondary">#1B3535</color>
+    <color name="brand_secondary_container">#233C3C</color>
+    <color name="brand_on_secondary_container">#CCE8E7</color>
+
+    <!-- Surfaces & Neutrals -->
+    <color name="app_background">#111616</color>
+    <color name="card_surface">#1B2222</color>
+    <color name="card_stroke">#2B3636</color>
+    <color name="search_surface">#222C2C</color>
+    <color name="tag_surface">#263333</color>
+    <color name="text_primary">#ECF3F3</color>
+    <color name="text_secondary">#99ACAC</color>
+    <color name="divider_subtle">#293535</color>
+
+    <!-- Semantic Budget & Cash Flow Colors -->
+    <color name="status_good">#4ADE80</color>
+    <color name="status_good_track">#1D3829</color>
+    <color name="status_good_bg">#153624</color>
+    <color name="status_good_text">#86EFAC</color>
+
+    <color name="status_warning">#FBBF24</color>
+    <color name="status_warning_track">#3E3118</color>
+    <color name="status_warning_bg">#3B2D14</color>
+    <color name="status_warning_text">#FDE68A</color>
+
+    <color name="status_danger">#F87171</color>
+    <color name="status_danger_track">#442121</color>
+    <color name="status_danger_bg">#3F1D1D</color>
+    <color name="status_danger_text">#FCA5A5</color>
+
+    <color name="revenue_amount">#4ADE80</color>
+    <color name="expense_amount">#ECF3F3</color>
+    <color name="progress_track_primary">#253C3C</color>
+</resources>

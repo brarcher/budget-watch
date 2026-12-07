@@ -1,12 +1,15 @@
 package protect.budgetwatch;
 
-import android.app.Activity;
 import android.content.ComponentName;
-import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
-import android.os.Bundle;
-import android.widget.ListView;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -14,243 +17,135 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
-import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowActivity;
-import org.robolectric.shadows.ShadowListView;
 import org.robolectric.shadows.ShadowLog;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 25)
+@Config(sdk = 28)
 public class MainActivityTest
 {
-    private SharedPreferences prefs;
-
     @Before
     public void setUp()
     {
-        // Output logs emitted during tests so they may be accessed
         ShadowLog.stream = System.out;
-
-        prefs = RuntimeEnvironment.application.getSharedPreferences("protect.budgetwatch", Context.MODE_PRIVATE);
-        // Assume that this is not the first launch
-        prefs.edit().putBoolean("firstrun", false).commit();
     }
 
-    private void testNextStartedActivity(Activity activity, String nextActivity)
+    @Test
+    public void launchesDirectlyIntoBudgetsTabWithBottomNav()
     {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)
+                .create().start().resume().visible();
+        MainActivity activity = controller.get();
+
+        BottomNavigationView bottomNav = activity.findViewById(R.id.bottomNav);
+        assertNotNull(bottomNav);
+        assertEquals(R.id.nav_budgets, bottomNav.getSelectedItemId());
+
+        View emptyBudgets = activity.findViewById(R.id.emptyBudgetsCard);
+        assertNotNull(emptyBudgets);
+        assertEquals(View.VISIBLE, emptyBudgets.getVisibility());
+    }
+
+    @Test
+    public void fabLaunchesNewTransactionScreen()
+    {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)
+                .create().start().resume().visible();
+        MainActivity activity = controller.get();
+
+        FloatingActionButton fab = activity.findViewById(R.id.fabAddTransaction);
+        assertNotNull(fab);
+        fab.performClick();
+
         ShadowActivity shadowActivity = shadowOf(activity);
-        Intent startedIntent = shadowActivity.getNextStartedActivity();
-
-        ComponentName name = startedIntent.getComponent();
-        assertNotNull(name);
-        assertEquals(nextActivity, name.flattenToShortString());
-        Bundle bundle = startedIntent.getExtras();
-        assertNull(bundle);
-    }
-
-    private void testItemClickLaunchesActivity(int index, String expectedActivity)
-    {
-        ActivityController activityController = Robolectric.buildActivity(MainActivity.class).create();
-        Activity activity = (Activity)activityController.get();
-
-        activityController.start();
-        activityController.resume();
-
-        ListView list = (ListView)activity.findViewById(R.id.list);
-
-        ShadowListView shadowList = shadowOf(list);
-        shadowList.populateItems();
-
-        // First item should be the Budgets, second should be Transactions
-        shadowList.performItemClick(index);
-
-        testNextStartedActivity(activity, expectedActivity);
+        Intent started = shadowActivity.getNextStartedActivity();
+        assertNotNull(started);
+        assertEquals(new ComponentName(activity, TransactionViewActivity.class), started.getComponent());
+        assertEquals(DBHelper.TransactionDbIds.EXPENSE,
+                started.getIntExtra(TransactionViewActivity.EXTRA_TYPE, -1));
     }
 
     @Test
-    public void clickOnBudgets()
+    public void switchToTransactionsTabAndLiveSearchWorks()
     {
-        testItemClickLaunchesActivity(0, "protect.budgetwatch/.BudgetActivity");
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)
+                .create().start().resume().visible();
+        MainActivity activity = controller.get();
+
+        DBHelper db = new DBHelper(activity);
+        db.insertBudget("Groceries", 500);
+        db.insertBudget("Utilities", 200);
+        long now = System.currentTimeMillis();
+        db.insertTransaction(DBHelper.TransactionDbIds.EXPENSE, "Trader Joe's", "Visa", "Groceries", 85.50, "fruit", now, "");
+        db.insertTransaction(DBHelper.TransactionDbIds.EXPENSE, "Water Co", "Checking", "Utilities", 110.00, "bill", now, "");
+        db.close();
+
+        BottomNavigationView bottomNav = activity.findViewById(R.id.bottomNav);
+        bottomNav.setSelectedItemId(R.id.nav_transactions);
+
+        RecyclerView txList = activity.findViewById(R.id.transactionsRecyclerView);
+        assertNotNull(txList);
+        assertNotNull(txList.getAdapter());
+        // 1 date header + 2 rows
+        assertEquals(3, txList.getAdapter().getItemCount());
+
+        EditText search = activity.findViewById(R.id.searchEditText);
+        // Live search by budget name should work!
+        search.setText("Groceries");
+        // 1 date header + 1 matching row
+        assertEquals(2, txList.getAdapter().getItemCount());
     }
 
     @Test
-    public void clickOnTransactions()
+    public void toolbarLaunchesSettingsAndImportExport()
     {
-        testItemClickLaunchesActivity(1, "protect.budgetwatch/.TransactionActivity");
-    }
-
-    @Test
-    public void testClickSettings()
-    {
-        ActivityController activityController = Robolectric.buildActivity(MainActivity.class).create();
-        Activity activity = (Activity)activityController.get();
-
-        activityController.start();
-        activityController.resume();
-        activityController.visible();
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)
+                .create().start().resume().visible();
+        MainActivity activity = controller.get();
 
         shadowOf(activity).clickMenuItem(R.id.action_settings);
-        testNextStartedActivity(activity, "protect.budgetwatch/.SettingsActivity");
-    }
-
-    @Test
-    public void testClickImportExport()
-    {
-        ActivityController activityController = Robolectric.buildActivity(MainActivity.class).create();
-        Activity activity = (Activity)activityController.get();
-
-        activityController.start();
-        activityController.resume();
-        activityController.visible();
+        Intent settingsIntent = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(settingsIntent);
+        assertEquals(new ComponentName(activity, SettingsActivity.class), settingsIntent.getComponent());
 
         shadowOf(activity).clickMenuItem(R.id.action_import_export);
-        testNextStartedActivity(activity, "protect.budgetwatch/.ImportExportActivity");
+        Intent backupIntent = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(backupIntent);
+        assertEquals(new ComponentName(activity, ImportExportActivity.class), backupIntent.getComponent());
     }
 
     @Test
-    @Config(sdk = 34)
-    public void testPreApi35ThemeKeepsDarkNavigationBarIconsOff()
+    public void ytdChipUsesAnnualBudgetMultiplier()
     {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)
                 .create().start().resume().visible();
         MainActivity activity = controller.get();
 
-        android.content.res.TypedArray attrs = activity.getTheme().obtainStyledAttributes(
-                new int[] { android.R.attr.windowLightNavigationBar, android.R.attr.statusBarColor });
-        try
-        {
-            assertEquals(false, attrs.getBoolean(0, false));
-            assertEquals(androidx.core.content.ContextCompat.getColor(activity, R.color.colorPrimaryDark),
-                    attrs.getColor(1, 0));
-        }
-        finally
-        {
-            attrs.recycle();
-        }
-    }
+        DBHelper db = new DBHelper(activity);
+        db.insertBudget("Groceries", 500);
+        db.close();
 
-    @Test
-    public void testFirstRunStartsIntro()
-    {
-        prefs.edit().remove("firstrun").commit();
+        controller.pause().resume();
 
-        ActivityController controller = Robolectric.buildActivity(MainActivity.class).create();
-        Activity activity = (Activity)controller.get();
+        TextView summaryBudgetTotal = activity.findViewById(R.id.summaryBudgetTotal);
+        assertTrue(summaryBudgetTotal.getText().toString().contains("500"));
 
-        assertTrue(activity.isFinishing() == false);
+        View ytdChip = activity.findViewById(R.id.chipYtd);
+        ytdChip.performClick();
 
-        Intent next = shadowOf(activity).getNextStartedActivity();
+        // YTD must compare against full 12-month annual budget (500 * 12 = 6,000)
+        assertTrue(summaryBudgetTotal.getText().toString().contains("6,000"));
 
-        ComponentName componentName = next.getComponent();
-        String name = componentName.flattenToShortString();
-        assertEquals("protect.budgetwatch/.intro.IntroActivity", name);
-
-        Bundle extras = next.getExtras();
-        assertNull(extras);
-
-        assertEquals(false, prefs.getBoolean("firstrun", true));
-    }
-
-    @Test
-    public void testAboutDialogDestroysWebViewOnDismiss()
-    {
-        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)
-                .create().start().resume().visible();
-        MainActivity activity = controller.get();
-
-        shadowOf(activity).clickMenuItem(R.id.action_about);
-
-        android.app.Dialog dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog();
-        assertNotNull(dialog);
-        assertTrue(dialog.isShowing());
-
-        android.webkit.WebView webView = findWebView(dialog.getWindow().getDecorView());
-        assertNotNull(webView);
-        assertEquals(false, shadowOf(webView).wasDestroyCalled());
-
-        dialog.dismiss();
-        shadowOf(android.os.Looper.getMainLooper()).idle();
-
-        assertTrue(shadowOf(webView).wasDestroyCalled());
-    }
-
-    @Test
-    public void testAboutDialogDestroysWebViewOnActivityDestroy()
-    {
-        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)
-                .create().start().resume().visible();
-        MainActivity activity = controller.get();
-
-        shadowOf(activity).clickMenuItem(R.id.action_about);
-
-        android.app.Dialog dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog();
-        assertNotNull(dialog);
-        assertTrue(dialog.isShowing());
-
-        android.webkit.WebView webView = findWebView(dialog.getWindow().getDecorView());
-        assertNotNull(webView);
-        assertEquals(false, shadowOf(webView).wasDestroyCalled());
-
-        controller.pause().stop().destroy();
-        shadowOf(android.os.Looper.getMainLooper()).idle();
-
-        assertEquals(false, dialog.isShowing());
-        assertTrue(shadowOf(webView).wasDestroyCalled());
-    }
-
-    @Test
-    @Config(sdk = 26)
-    public void testAboutDialogHandlesRenderProcessGone()
-    {
-        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)
-                .create().start().resume().visible();
-        MainActivity activity = controller.get();
-
-        shadowOf(activity).clickMenuItem(R.id.action_about);
-
-        android.app.Dialog dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog();
-        assertNotNull(dialog);
-        assertTrue(dialog.isShowing());
-
-        android.webkit.WebView webView = findWebView(dialog.getWindow().getDecorView());
-        assertNotNull(webView);
-        android.webkit.WebViewClient client = shadowOf(webView).getWebViewClient();
-        assertNotNull(client);
-
-        boolean handled = client.onRenderProcessGone(webView, null);
-        shadowOf(android.os.Looper.getMainLooper()).idle();
-
-        assertTrue(handled);
-        assertEquals(false, dialog.isShowing());
-        assertTrue(shadowOf(webView).wasDestroyCalled());
-    }
-
-    private android.webkit.WebView findWebView(android.view.View root)
-    {
-        if (root instanceof android.webkit.WebView)
-        {
-            return (android.webkit.WebView) root;
-        }
-        if (root instanceof android.view.ViewGroup)
-        {
-            android.view.ViewGroup vg = (android.view.ViewGroup) root;
-            for (int i = 0; i < vg.getChildCount(); i++)
-            {
-                android.webkit.WebView hit = findWebView(vg.getChildAt(i));
-                if (hit != null)
-                {
-                    return hit;
-                }
-            }
-        }
-        return null;
+        // Verify selected time window survives configuration change / dark mode recreation
+        controller.recreate();
+        MainActivity recreated = controller.get();
+        TextView recreatedTotal = recreated.findViewById(R.id.summaryBudgetTotal);
+        assertTrue(recreatedTotal.getText().toString().contains("6,000"));
     }
 }
-

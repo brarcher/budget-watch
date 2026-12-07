@@ -39,8 +39,10 @@ public class CsvDatabaseExporter implements DatabaseExporter
 
         Cursor expenseTransactions = db.getTransactions(DBHelper.TransactionDbIds.EXPENSE, null, null, startTimeMs, endTimeMs);
         numEntries += expenseTransactions.getCount();
+        expenseTransactions.close();
         Cursor revenueTransactions = db.getTransactions(DBHelper.TransactionDbIds.REVENUE, null, null, startTimeMs, endTimeMs);
         numEntries += revenueTransactions.getCount();
+        revenueTransactions.close();
 
         updater.setTotal(numEntries);
 
@@ -68,11 +70,6 @@ public class CsvDatabaseExporter implements DatabaseExporter
                     Transaction transaction = Transaction.toTransaction(cursor);
 
                     String receiptFilename = "";
-                    if(transaction.receipt.length() > 0)
-                    {
-                        File receiptFile = new File(transaction.receipt);
-                        receiptFilename = receiptFile.getName();
-                    }
 
                     Locale currentLocale = Locale.getDefault();
                     DateFormat dateFormat = DateFormat.getDateTimeInstance(

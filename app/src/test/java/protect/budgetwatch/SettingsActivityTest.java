@@ -1,74 +1,55 @@
 package protect.budgetwatch;
 
-import android.app.Activity;
-import android.preference.ListPreference;
-import android.widget.ListView;
+import android.widget.TextView;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
-import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLog;
 
-import java.util.Arrays;
-import java.util.LinkedList;
-import java.util.List;
-
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.robolectric.Shadows.shadowOf;
+import static org.junit.Assert.assertNotNull;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 25)
+@Config(sdk = 28)
 public class SettingsActivityTest
 {
     @Before
     public void setUp()
     {
-        // Output logs emitted during tests so they may be accessed
         ShadowLog.stream = System.out;
     }
 
     @Test
-    public void clickBackFinishes()
+    public void displaysDefaultSettingsValues()
     {
-        final Activity activity = Robolectric.setupActivity(SettingsActivity.class);
+        SettingsActivity activity = Robolectric.setupActivity(SettingsActivity.class);
 
-        shadowOf(activity).clickMenuItem(android.R.id.home);
-        assertTrue(activity.isFinishing());
+        TextView themeValue = activity.findViewById(R.id.themeValue);
+        TextView currencyValue = activity.findViewById(R.id.currencyValue);
+        TextView defaultPeriodValue = activity.findViewById(R.id.defaultPeriodValue);
+
+        assertNotNull(themeValue);
+        assertNotNull(currencyValue);
+        assertNotNull(defaultPeriodValue);
+
+        assertEquals(activity.getString(R.string.themeSystem), themeValue.getText().toString());
+        assertEquals(activity.getString(R.string.windowThisMonth), defaultPeriodValue.getText().toString());
     }
 
     @Test
-    public void testAvailableSettings()
+    public void currencyPreferencePersistsAndFormats()
     {
-        ActivityController activityController = Robolectric.buildActivity(SettingsActivity.class).create();
-        Activity activity = (Activity)activityController.get();
+        SettingsActivity activity = Robolectric.setupActivity(SettingsActivity.class);
+        AppPreferences.setCurrencySetting(activity, "€");
+        assertEquals("€1,200", CurrencyUtil.formatWhole(activity, 1200));
+        assertEquals("-€12.50", CurrencyUtil.formatSignedTransaction(activity, DBHelper.TransactionDbIds.EXPENSE, 12.50));
+        assertEquals("+€50.00", CurrencyUtil.formatSignedTransaction(activity, DBHelper.TransactionDbIds.REVENUE, 50.00));
 
-        activityController.start();
-        activityController.resume();
-        activityController.visible();
-
-        ListView list = (ListView)activity.findViewById(android.R.id.list);
-        shadowOf(list).populateItems();
-
-        List<String> settingTitles = new LinkedList<>
-            (Arrays.asList(
-                "Receipt Quality"
-            ));
-
-        assertEquals(settingTitles.size(), list.getCount());
-
-        for(int index = 0; index < list.getCount(); index++)
-        {
-            ListPreference preference = (ListPreference)list.getItemAtPosition(0);
-            String title = preference.getTitle().toString();
-
-            assertTrue(settingTitles.remove(title));
-        }
-
-        assertTrue(settingTitles.isEmpty());
+        AppPreferences.setCurrencySetting(activity, AppPreferences.CURRENCY_NONE);
+        assertEquals("1,200", CurrencyUtil.formatWhole(activity, 1200));
     }
 }

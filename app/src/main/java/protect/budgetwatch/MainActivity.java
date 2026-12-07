@@ -1,355 +1,270 @@
 package protect.budgetwatch;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.SharedPreferences;
+import android.content.IntentFilter;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
 import android.util.Log;
-import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.view.View;
-import android.view.ViewGroup;
-import android.view.ViewParent;
-import android.webkit.RenderProcessGoneDetail;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.ImageView;
-import android.widget.ListView;
-import android.widget.TextView;
 
-import com.google.common.collect.ImmutableMap;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.Calendar;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
 
-import protect.budgetwatch.intro.IntroActivity;
-
-public class MainActivity extends AppCompatActivity
+public class MainActivity extends AppCompatActivity implements BudgetsFragment.Host
 {
-    private final static String TAG = "BudgetWatch";
-    private AlertDialog _aboutDialog;
+    private static final String TAG = "BudgetWatch";
+    private static final String TAG_BUDGETS = "tab_budgets";
+    private static final String TAG_TRANSACTIONS = "tab_transactions";
+    private static final String STATE_ACTIVE_TAB = "active_tab";
 
-    @Override
-    protected void onDestroy()
+    private MaterialToolbar toolbar;
+    private BottomNavigationView bottomNav;
+    private BudgetsFragment budgetsFragment;
+    private TransactionsFragment transactionsFragment;
+    private TransactionDatabaseChangedReceiver dbChangedReceiver;
+    private int activeTabId = R.id.nav_budgets;
+
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
+    private void registerDbChangedReceiver()
     {
-        if (_aboutDialog != null && _aboutDialog.isShowing())
+        dbChangedReceiver = new TransactionDatabaseChangedReceiver();
+        IntentFilter filter = new IntentFilter(TransactionDatabaseChangedReceiver.ACTION_DATABASE_CHANGED);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
         {
-            _aboutDialog.dismiss();
+            registerReceiver(dbChangedReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
         }
-        _aboutDialog = null;
-        super.onDestroy();
+        else
+        {
+            registerReceiver(dbChangedReceiver, filter);
+        }
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
     {
+        AppPreferences.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.main_activity);
-        Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
+
+        toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
 
-        List<MainMenuItem> menuItems = new LinkedList<>();
-        menuItems.add(new MainMenuItem(R.drawable.purse, R.string.budgetsTitle,
-                R.string.budgetDescription));
-        menuItems.add(new MainMenuItem(R.drawable.transaction, R.string.transactionsTitle,
-                R.string.transactionsDescription));
+        bottomNav = findViewById(R.id.bottomNav);
+        FloatingActionButton fab = findViewById(R.id.fabAddTransaction);
 
-        final ListView buttonList = (ListView) findViewById(R.id.list);
-        final MenuAdapter buttonListAdapter = new MenuAdapter(this, menuItems);
-        buttonList.setAdapter(buttonListAdapter);
-        buttonList.setOnItemClickListener(new AdapterView.OnItemClickListener()
+        FragmentManager fm = getSupportFragmentManager();
+        budgetsFragment = (BudgetsFragment) fm.findFragmentByTag(TAG_BUDGETS);
+        transactionsFragment = (TransactionsFragment) fm.findFragmentByTag(TAG_TRANSACTIONS);
+
+        if (budgetsFragment == null)
         {
-            @Override
-            public void onItemClick(AdapterView<?> parent, View view, int position, long id)
-            {
-                MainMenuItem item = (MainMenuItem)parent.getItemAtPosition(position);
-                if(item == null)
-                {
-                    Log.w(TAG, "Clicked menu item at position " + position + " is null");
-                    return;
-                }
+            budgetsFragment = new BudgetsFragment();
+        }
+        if (transactionsFragment == null)
+        {
+            transactionsFragment = new TransactionsFragment();
+        }
 
-                Class goalClass = null;
+        if (savedInstanceState != null)
+        {
+            activeTabId = savedInstanceState.getInt(STATE_ACTIVE_TAB, R.id.nav_budgets);
+        }
 
-                if(item.menuTextId == R.string.budgetsTitle)
-                {
-                    goalClass = BudgetActivity.class;
-                }
-                else if(item.menuTextId == R.string.transactionsTitle)
-                {
-                    goalClass = TransactionActivity.class;
-                }
-                else
-                {
-                    Log.w(TAG, "Unexpected menu text id: " + item.menuTextId);
-                }
+        if (!budgetsFragment.isAdded() && !transactionsFragment.isAdded())
+        {
+            fm.beginTransaction()
+                    .add(R.id.fragmentContainer, transactionsFragment, TAG_TRANSACTIONS)
+                    .hide(transactionsFragment)
+                    .add(R.id.fragmentContainer, budgetsFragment, TAG_BUDGETS)
+                    .commit();
+        }
 
-                if(goalClass != null)
-                {
-                    Intent i = new Intent(getApplicationContext(), goalClass);
-                    startActivity(i);
-                }
-            }
+        bottomNav.setOnItemSelectedListener(item ->
+        {
+            switchToTab(item.getItemId());
+            return true;
         });
 
-        SharedPreferences prefs = getSharedPreferences("protect.budgetwatch", MODE_PRIVATE);
-        if (prefs.getBoolean("firstrun", true)) {
-            startIntro();
-            prefs.edit().putBoolean("firstrun", false).commit();
+        bottomNav.setSelectedItemId(activeTabId);
+        switchToTab(activeTabId);
+
+        fab.setOnClickListener(v -> launchNewTransaction());
+
+        registerDbChangedReceiver();
+    }
+
+    private void switchToTab(int tabId)
+    {
+        activeTabId = tabId;
+        FragmentManager fm = getSupportFragmentManager();
+        Fragment show = tabId == R.id.nav_transactions ? transactionsFragment : budgetsFragment;
+        Fragment hide = tabId == R.id.nav_transactions ? budgetsFragment : transactionsFragment;
+
+        fm.beginTransaction()
+                .hide(hide)
+                .show(show)
+                .commitNowAllowingStateLoss();
+
+        if (toolbar != null)
+        {
+            toolbar.setTitle(tabId == R.id.nav_transactions ? R.string.transactionsTitle : R.string.app_name);
+        }
+
+        if (tabId == R.id.nav_transactions && transactionsFragment.isAdded())
+        {
+            transactionsFragment.refreshData();
+        }
+        else if (budgetsFragment.isAdded())
+        {
+            budgetsFragment.refreshData();
         }
     }
 
-    static class MainMenuItem
+    private void launchNewTransaction()
     {
-        public final int iconId;
-        public final int menuTextId;
-        public final int menuDescId;
-
-        public MainMenuItem(int iconId, int menuTextId, int menuDescId)
+        Intent intent = new Intent(this, TransactionViewActivity.class);
+        int defaultType = DBHelper.TransactionDbIds.EXPENSE;
+        if (activeTabId == R.id.nav_transactions && transactionsFragment != null && transactionsFragment.isAdded())
         {
-            this.iconId = iconId;
-            this.menuTextId = menuTextId;
-            this.menuDescId = menuDescId;
-        }
-    }
-
-    static class MenuAdapter extends ArrayAdapter<MainMenuItem>
-    {
-        public MenuAdapter(Context context, List<MainMenuItem> items)
-        {
-            super(context, 0, items);
-        }
-
-        @Override
-        public View getView(int position, View convertView, ViewGroup parent)
-        {
-            // Get the data item for this position
-            MainMenuItem item = getItem(position);
-
-            // Check if an existing view is being reused, otherwise inflate the view
-
-            if (convertView == null)
+            Integer activeType = transactionsFragment.getActiveTypeFilter();
+            if (activeType != null)
             {
-                convertView = LayoutInflater.from(getContext()).inflate(R.layout.main_button,
-                        parent, false);
+                defaultType = activeType;
             }
-
-            TextView menuText = (TextView) convertView.findViewById(R.id.menu);
-            TextView menuDescText = (TextView) convertView.findViewById(R.id.menudesc);
-            ImageView icon = (ImageView) convertView.findViewById(R.id.image);
-
-            menuText.setText(item.menuTextId);
-            menuDescText.setText(item.menuDescId);
-            icon.setImageResource(item.iconId);
-
-            return convertView;
+            String activeBudget = transactionsFragment.getActiveBudgetFilter();
+            if (activeBudget != null)
+            {
+                intent.putExtra(TransactionViewActivity.EXTRA_INITIAL_BUDGET, activeBudget);
+            }
         }
+        intent.putExtra(TransactionViewActivity.EXTRA_TYPE, defaultType);
+        startActivity(intent);
+    }
+
+    @Override
+    public void openTransactionsForBudget(String budgetName, TimeWindow window)
+    {
+        transactionsFragment.applyBudgetAndWindowFilter(budgetName, window);
+        bottomNav.setSelectedItemId(R.id.nav_transactions);
+    }
+
+    @Override
+    protected void onResume()
+    {
+        super.onResume();
+        if (dbChangedReceiver != null && dbChangedReceiver.hasChanged())
+        {
+            dbChangedReceiver.reset();
+        }
+        if (budgetsFragment != null && budgetsFragment.isAdded())
+        {
+            budgetsFragment.refreshData();
+        }
+        if (transactionsFragment != null && transactionsFragment.isAdded())
+        {
+            transactionsFragment.refreshData();
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState)
+    {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_ACTIVE_TAB, activeTabId);
     }
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu)
     {
         getMenuInflater().inflate(R.menu.main_menu, menu);
-        return super.onCreateOptionsMenu(menu);
+        return true;
     }
 
     @Override
-    public boolean onOptionsItemSelected(MenuItem item)
+    public boolean onOptionsItemSelected(@NonNull MenuItem item)
     {
         int id = item.getItemId();
-
-        if(id == R.id.action_import_export)
+        if (id == R.id.action_import_export)
         {
-            Intent i = new Intent(getApplicationContext(), ImportExportActivity.class);
-            startActivity(i);
+            startActivity(new Intent(this, ImportExportActivity.class));
             return true;
         }
-
-        if(id == R.id.action_settings)
+        if (id == R.id.action_settings)
         {
-            Intent i = new Intent(getApplicationContext(), SettingsActivity.class);
-            startActivity(i);
+            startActivity(new Intent(this, SettingsActivity.class));
             return true;
         }
-
-        if(id == R.id.action_intro)
+        if (id == R.id.action_about)
         {
-            startIntro();
+            showAboutDialog();
             return true;
         }
-
-        if(id == R.id.action_about)
-        {
-            displayAboutDialog();
-            return true;
-        }
-
         return super.onOptionsItemSelected(item);
     }
 
-    private void displayAboutDialog()
+    private void showAboutDialog()
     {
-        final Map<String, String> USED_LIBRARIES = ImmutableMap.of
-        (
-            "Commons CSV", "https://commons.apache.org/proper/commons-csv/",
-            "Guava", "https://github.com/google/guava",
-            "AppIntro", "https://github.com/AppIntro/AppIntro"
-        );
-
-        final Map<String, String> USED_ASSETS = ImmutableMap.of
-        (
-            "Piggy Bank by Icons8", "https://thenounproject.com/term/piggy-bank/61478/",
-            "Purse by Dima Lagunov", "https://thenounproject.com/term/purse/26896/",
-            "Ticket Bill by naim", "https://thenounproject.com/term/ticket-bill/634398/",
-            "Purchase Order by Icons8", "https://icons8.com/web-app/for/all/purchase-order",
-            "Save by Bernar Novalyi", "https://thenounproject.com/term/save/716011"
-        );
-
-        StringBuilder libs = new StringBuilder().append("<ul>");
-        for (Map.Entry<String, String> entry : USED_LIBRARIES.entrySet())
-        {
-            libs.append("<li><a href=\"").append(entry.getValue()).append("\">").append(entry.getKey()).append("</a></li>");
-        }
-        libs.append("</ul>");
-
-        StringBuilder resources = new StringBuilder().append("<ul>");
-        for (Map.Entry<String, String> entry : USED_ASSETS.entrySet())
-        {
-            resources.append("<li><a href=\"").append(entry.getValue()).append("\">").append(entry.getKey()).append("</a></li>");
-        }
-        resources.append("</ul>");
-
-        String appName = getString(R.string.app_name);
-        int year = Calendar.getInstance().get(Calendar.YEAR);
-
         String version = "?";
         try
         {
-            PackageManager manager = getPackageManager();
-            if(manager != null)
+            PackageManager pm = getPackageManager();
+            if (pm != null)
             {
-                PackageInfo pi = manager.getPackageInfo(getPackageName(), 0);
-                version = pi.versionName;
-            }
-            else
-            {
-                Log.w(TAG, "Package name not found, PackageManager unavailable");
+                PackageInfo info = pm.getPackageInfo(getPackageName(), 0);
+                if (info.versionName != null)
+                {
+                    version = info.versionName;
+                }
             }
         }
         catch (PackageManager.NameNotFoundException e)
         {
-            Log.w(TAG, "Package name not found", e);
+            Log.w(TAG, "Unable to read version name", e);
         }
 
-        final WebView wv = new WebView(this);
-        final boolean[] webViewDestroyed = { false };
-        final Runnable cleanupWebView = new Runnable()
-        {
-            @Override
-            public void run()
-            {
-                if (webViewDestroyed[0])
-                {
-                    return;
-                }
-                webViewDestroyed[0] = true;
+        int year = Calendar.getInstance().get(Calendar.YEAR);
+        String message = getString(R.string.debug_version_fmt, version)
+                + "\n\n"
+                + getString(R.string.app_copyright_fmt, year)
+                + "\n"
+                + getString(R.string.app_license);
 
-                ViewParent parent = wv.getParent();
-                if (parent instanceof ViewGroup)
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.about_title_fmt, getString(R.string.app_name)))
+                .setMessage(message)
+                .setNeutralButton(R.string.viewSourceCode, (d, w) ->
                 {
-                    ((ViewGroup) parent).removeView(wv);
-                }
-                wv.stopLoading();
-                wv.setWebViewClient(new WebViewClient());
-                wv.removeAllViews();
-                wv.destroy();
-            }
-        };
-
-        String html =
-            "<meta http-equiv=\"content-type\" content=\"text/html; charset=utf-8\" />" +
-            "<img src=\"file:///android_res/mipmap/ic_launcher.png\" alt=\"" + appName + "\"/>" +
-            "<h1>" +
-            String.format(getString(R.string.about_title_fmt),
-                    "<a href=\"" + getString(R.string.app_webpage_url)) + "\">" +
-            appName +
-            "</a>" +
-            "</h1><p>" +
-            appName +
-            " " +
-            String.format(getString(R.string.debug_version_fmt), version) +
-            "</p><p>" +
-            String.format(getString(R.string.app_revision_fmt),
-                    "<a href=\"" + getString(R.string.app_revision_url) + "\">" +
-                            getString(R.string.app_revision_url) +
-                            "</a>") +
-            "</p><hr/><p>" +
-            String.format(getString(R.string.app_copyright_fmt), year) +
-            "</p><hr/><p>" +
-            getString(R.string.app_license) +
-            "</p><hr/><p>" +
-            String.format(getString(R.string.app_libraries), appName, libs.toString()) +
-            "</p><hr/><p>" +
-            String.format(getString(R.string.app_resources), appName, resources.toString());
-
-        final AlertDialog dialog = new AlertDialog.Builder(this)
-            .setView(wv)
-            .setCancelable(true)
-            .setPositiveButton(R.string.ok, new DialogInterface.OnClickListener()
-            {
-                public void onClick(DialogInterface d, int which)
-                {
-                    d.dismiss();
-                }
-            })
-            .setOnDismissListener(new DialogInterface.OnDismissListener()
-            {
-                @Override
-                public void onDismiss(DialogInterface d)
-                {
-                    cleanupWebView.run();
-                    if (_aboutDialog == d)
-                    {
-                        _aboutDialog = null;
-                    }
-                }
-            })
-            .create();
-
-        wv.setWebViewClient(new WebViewClient()
-        {
-            @Override
-            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail)
-            {
-                Log.w(TAG, "About dialog WebView render process gone; cleaning up WebView");
-                cleanupWebView.run();
-                if (dialog.isShowing())
-                {
-                    dialog.dismiss();
-                }
-                return true;
-            }
-        });
-
-        wv.loadDataWithBaseURL("file:///android_res/drawable/", html, "text/html", "utf-8", null);
-        _aboutDialog = dialog;
-        dialog.show();
+                    Intent browserIntent = new Intent(Intent.ACTION_VIEW,
+                            Uri.parse(getString(R.string.app_webpage_url)));
+                    startActivity(browserIntent);
+                })
+                .setPositiveButton(R.string.ok, null)
+                .show();
     }
 
-    private void startIntro()
+    @Override
+    protected void onDestroy()
     {
-        Intent intent = new Intent(this, IntroActivity.class);
-        startActivity(intent);
+        if (dbChangedReceiver != null)
+        {
+            unregisterReceiver(dbChangedReceiver);
+            dbChangedReceiver = null;
+        }
+        super.onDestroy();
     }
 }
