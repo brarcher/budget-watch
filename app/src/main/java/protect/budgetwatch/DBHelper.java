@@ -220,6 +220,51 @@ class DBHelper extends SQLiteOpenHelper
     }
 
     /**
+     * Rename a budget and update all matching transactions atomically.
+     */
+    public boolean renameBudget(final String oldName, final String newName, final int newMax)
+    {
+        if (oldName.equals(newName))
+        {
+            return updateBudget(oldName, newMax);
+        }
+
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try
+        {
+            ContentValues budgetValues = new ContentValues();
+            budgetValues.put(BudgetDbIds.NAME, newName);
+            budgetValues.put(BudgetDbIds.MAX, newMax);
+
+            int updated = db.update(BudgetDbIds.TABLE, budgetValues,
+                    BudgetDbIds.NAME + "=?", new String[]{oldName});
+            if (updated != 1)
+            {
+                return false;
+            }
+
+            ContentValues txValues = new ContentValues();
+            txValues.put(TransactionDbIds.BUDGET, newName);
+            db.update(TransactionDbIds.TABLE, txValues,
+                    TransactionDbIds.BUDGET + "=?", new String[]{oldName});
+
+            db.setTransactionSuccessful();
+            sendChangeNotification();
+            return true;
+        }
+        catch (Exception e)
+        {
+            return false;
+        }
+        finally
+        {
+            db.endTransaction();
+            db.close();
+        }
+    }
+
+    /**
      * Get Budget objects for each budget in the database,
      * with the 'current' field filled out from all transactions
      * between the provided dates.
@@ -234,6 +279,23 @@ class DBHelper extends SQLiteOpenHelper
      * could be found.
      */
     public List<Budget> getBudgets(long startDateMs, long endDateMs)
+    {
+        Calendar date = Calendar.getInstance();
+        date.setTimeInMillis(startDateMs);
+        final int MONTHS_PER_YEAR = 12;
+        int startMonths = date.get(Calendar.YEAR) * MONTHS_PER_YEAR + date.get(Calendar.MONTH);
+        date.setTimeInMillis(endDateMs);
+        int endMonths = date.get(Calendar.YEAR) * MONTHS_PER_YEAR + date.get(Calendar.MONTH);
+        int totalMonthsInRange = endMonths - startMonths + 1;
+
+        return getBudgetsForRange(startDateMs, endDateMs, totalMonthsInRange);
+    }
+
+    /**
+     * Get Budget objects for each budget in the database, scaling each monthly budget max
+     * by an explicit month multiplier (e.g., 12 for full-year or YTD view).
+     */
+    public List<Budget> getBudgetsForRange(long startDateMs, long endDateMs, int budgetMonthMultiplier)
     {
         SQLiteDatabase db = getReadableDatabase();
 
@@ -272,24 +334,14 @@ class DBHelper extends SQLiteOpenHelper
                     });
 
         LinkedList<Budget> budgets = new LinkedList<>();
-
-        // Determine over how many months the budgets represent.
-        // Adjust the budget max to match the number of months
-        // represented.
-        Calendar date = Calendar.getInstance();
-        date.setTimeInMillis(startDateMs);
-        final int MONTHS_PER_YEAR = 12;
-        int startMonths = date.get(Calendar.YEAR) * MONTHS_PER_YEAR + date.get(Calendar.MONTH);
-        date.setTimeInMillis(endDateMs);
-        int endMonths = date.get(Calendar.YEAR) * MONTHS_PER_YEAR + date.get(Calendar.MONTH);
-        int totalMonthsInRange = endMonths - startMonths + 1;
+        int multiplier = Math.max(1, budgetMonthMultiplier);
 
         if(data.moveToFirst())
         {
             do
             {
                 String name = data.getString(data.getColumnIndexOrThrow(BudgetDbIds.NAME));
-                int max = data.getInt(data.getColumnIndexOrThrow(BudgetDbIds.MAX)) * totalMonthsInRange;
+                int max = data.getInt(data.getColumnIndexOrThrow(BudgetDbIds.MAX)) * multiplier;
                 double expenses = data.getDouble(data.getColumnIndexOrThrow(TOTAL_EXPENSE_COL));
                 double revenues = data.getDouble(data.getColumnIndexOrThrow(TOTAL_REVENUE_COL));
                 double current = expenses - revenues;
@@ -711,5 +763,193 @@ class DBHelper extends SQLiteOpenHelper
                 (endDate != null ? " AND " + TransactionDbIds.DATE + "<=? " : ""),
                 args);
         return res;
+    }
+
+    /**
+     * Summary totals for a given time period.
+     */
+    static class PeriodTotals
+    {
+        final double totalExpenses;
+        final double totalRevenues;
+        final double unbudgetedExpenses;
+
+        PeriodTotals(double totalExpenses, double totalRevenues, double unbudgetedExpenses)
+        {
+            this.totalExpenses = totalExpenses;
+            this.totalRevenues = totalRevenues;
+            this.unbudgetedExpenses = unbudgetedExpenses;
+        }
+    }
+
+    /**
+     * Computes total expenses, total revenues, and unbudgeted expenses for a date range.
+     */
+    public PeriodTotals getPeriodTotals(long startDateMs, long endDateMs)
+    {
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.rawQuery(
+                "SELECT " +
+                "(SELECT TOTAL(" + TransactionDbIds.VALUE + ") FROM " + TransactionDbIds.TABLE +
+                    " WHERE " + TransactionDbIds.TYPE + "=? AND " +
+                    TransactionDbIds.DATE + ">=? AND " + TransactionDbIds.DATE + "<=?), " +
+                "(SELECT TOTAL(" + TransactionDbIds.VALUE + ") FROM " + TransactionDbIds.TABLE +
+                    " WHERE " + TransactionDbIds.TYPE + "=? AND " +
+                    TransactionDbIds.DATE + ">=? AND " + TransactionDbIds.DATE + "<=?), " +
+                "(SELECT TOTAL(" + TransactionDbIds.VALUE + ") FROM " + TransactionDbIds.TABLE +
+                    " WHERE " + TransactionDbIds.TYPE + "=? AND (" +
+                    TransactionDbIds.BUDGET + " IS NULL OR " + TransactionDbIds.BUDGET + "='') AND " +
+                    TransactionDbIds.DATE + ">=? AND " + TransactionDbIds.DATE + "<=?)",
+                new String[]{
+                        Integer.toString(TransactionDbIds.EXPENSE),
+                        Long.toString(startDateMs),
+                        Long.toString(endDateMs),
+                        Integer.toString(TransactionDbIds.REVENUE),
+                        Long.toString(startDateMs),
+                        Long.toString(endDateMs),
+                        Integer.toString(TransactionDbIds.EXPENSE),
+                        Long.toString(startDateMs),
+                        Long.toString(endDateMs)
+                }
+        );
+
+        double totalExpenses = 0;
+        double totalRevenues = 0;
+        double unbudgetedExpenses = 0;
+        if (cursor.moveToFirst())
+        {
+            totalExpenses = cursor.getDouble(0);
+            totalRevenues = cursor.getDouble(1);
+            unbudgetedExpenses = cursor.getDouble(2);
+        }
+        cursor.close();
+        db.close();
+        return new PeriodTotals(totalExpenses, totalRevenues, unbudgetedExpenses);
+    }
+
+    /**
+     * Queries transactions matching optional type, budget, live search (including budget name),
+     * and optional date window, ordered newest-first.
+     */
+    public List<Transaction> getTransactionsUnified(Integer typeOrNull, String budgetOrNull,
+                                                    String searchOrNull, Long startDateMs, Long endDateMs)
+    {
+        SQLiteDatabase db = getReadableDatabase();
+        LinkedList<String> args = new LinkedList<>();
+        StringBuilder query = new StringBuilder("SELECT * FROM " + TransactionDbIds.TABLE + " WHERE 1=1");
+
+        if (typeOrNull != null)
+        {
+            query.append(" AND ").append(TransactionDbIds.TYPE).append("=?");
+            args.addLast(Integer.toString(typeOrNull));
+        }
+
+        if (budgetOrNull != null)
+        {
+            query.append(" AND ").append(TransactionDbIds.BUDGET).append("=?");
+            args.addLast(budgetOrNull);
+        }
+
+        if (searchOrNull != null && !searchOrNull.trim().isEmpty())
+        {
+            String pattern = "%" + searchOrNull.trim() + "%";
+            String[] columns = new String[]{
+                    TransactionDbIds.DESCRIPTION,
+                    TransactionDbIds.BUDGET,
+                    TransactionDbIds.ACCOUNT,
+                    TransactionDbIds.VALUE,
+                    TransactionDbIds.NOTE
+            };
+            query.append(" AND (");
+            for (int i = 0; i < columns.length; i++)
+            {
+                if (i > 0)
+                {
+                    query.append(" OR ");
+                }
+                query.append(columns[i]).append(" LIKE ?");
+                args.addLast(pattern);
+            }
+            query.append(")");
+        }
+
+        if (startDateMs != null && endDateMs != null)
+        {
+            query.append(" AND ").append(TransactionDbIds.DATE).append(">=?")
+                 .append(" AND ").append(TransactionDbIds.DATE).append("<=?");
+            args.addLast(Long.toString(startDateMs));
+            args.addLast(Long.toString(endDateMs));
+        }
+
+        query.append(" ORDER BY ").append(TransactionDbIds.DATE).append(" DESC, ")
+             .append(TransactionDbIds.NAME).append(" DESC");
+
+        Cursor cursor = db.rawQuery(query.toString(), args.toArray(new String[0]));
+        List<Transaction> results = new ArrayList<>(cursor.getCount());
+        while (cursor.moveToNext())
+        {
+            results.add(Transaction.toTransaction(cursor));
+        }
+        cursor.close();
+        db.close();
+        return results;
+    }
+
+    /**
+     * Returns distinct non-empty account names for autocomplete suggestions.
+     */
+    public List<String> getDistinctAccounts()
+    {
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.rawQuery(
+                "SELECT DISTINCT " + TransactionDbIds.ACCOUNT + " FROM " + TransactionDbIds.TABLE +
+                        " WHERE " + TransactionDbIds.ACCOUNT + " IS NOT NULL AND TRIM(" +
+                        TransactionDbIds.ACCOUNT + ") != '' ORDER BY " + TransactionDbIds.ACCOUNT + " COLLATE NOCASE",
+                null
+        );
+        List<String> accounts = new ArrayList<>();
+        while (cursor.moveToNext())
+        {
+            accounts.add(cursor.getString(0));
+        }
+        cursor.close();
+        db.close();
+        return accounts;
+    }
+
+    /**
+     * Returns descending list of years spanning existing transactions (always including current year).
+     */
+    public List<Integer> getAvailableYears()
+    {
+        int currentYear = Calendar.getInstance().get(Calendar.YEAR);
+        int minYear = currentYear;
+        int maxYear = currentYear;
+
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.rawQuery(
+                "SELECT MIN(" + TransactionDbIds.DATE + "), MAX(" + TransactionDbIds.DATE + ") FROM " + TransactionDbIds.TABLE,
+                null
+        );
+        if (cursor.moveToFirst() && !cursor.isNull(0) && !cursor.isNull(1))
+        {
+            Calendar cal = Calendar.getInstance();
+            cal.setTimeInMillis(cursor.getLong(0));
+            minYear = Math.min(minYear, cal.get(Calendar.YEAR));
+            cal.setTimeInMillis(cursor.getLong(1));
+            maxYear = Math.max(maxYear, cal.get(Calendar.YEAR));
+        }
+        cursor.close();
+        db.close();
+
+        // Offer at least the last 3 years even on a fresh database
+        minYear = Math.min(minYear, currentYear - 2);
+
+        List<Integer> years = new ArrayList<>();
+        for (int y = maxYear; y >= minYear; y--)
+        {
+            years.add(y);
+        }
+        return years;
     }
 }
