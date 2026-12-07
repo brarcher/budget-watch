@@ -32,9 +32,6 @@ class MultiFormatExporter
             case JSON:
                 exporter = new JsonDatabaseExporter();
                 break;
-            case ZIP:
-                exporter = new ZipDatabaseExporter();
-                break;
         }
 
         if(exporter != null)

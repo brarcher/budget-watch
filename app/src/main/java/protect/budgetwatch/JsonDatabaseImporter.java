@@ -171,24 +171,8 @@ public class JsonDatabaseImporter implements DatabaseImporter
         description = (description != null ? description : "");
         account = (account != null ? account : "");
         note = (note != null ? note : "");
-        receiptFilename = (receiptFilename != null ? receiptFilename : "");
-
-        String receipt = "";
-        if(receiptFilename.length() > 0)
-        {
-            // There is a receipt here. If the file actually exists, go with it
-            File dir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES);
-            if(dir != null)
-            {
-                File imageFile = new File(dir, receiptFilename);
-                if(imageFile.isFile())
-                {
-                    receipt = imageFile.getAbsolutePath();
-                }
-            }
-        }
-
-        helper.insertTransaction(database, id, type, description, account, budget, value, note, dateMs, receipt);
+        // Legacy receipt field is accepted for backward compatibility and ignored.
+        helper.insertTransaction(database, id, type, description, account, budget, value, note, dateMs, "");
     }
 
     /**

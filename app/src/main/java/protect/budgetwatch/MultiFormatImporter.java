@@ -33,9 +33,6 @@ class MultiFormatImporter
             case JSON:
                 importer = new JsonDatabaseImporter();
                 break;
-            case ZIP:
-                importer = new ZipDatabaseImporter();
-                break;
         }
 
         if(importer != null)

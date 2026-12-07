@@ -53,11 +53,6 @@ public class JsonDatabaseExporter implements DatabaseExporter
                     Transaction transaction = Transaction.toTransaction(cursor);
 
                     String receiptFilename = "";
-                    if(transaction.receipt.length() > 0)
-                    {
-                        File receiptFile = new File(transaction.receipt);
-                        receiptFilename = receiptFile.getName();
-                    }
 
                     writer.beginObject();
 
