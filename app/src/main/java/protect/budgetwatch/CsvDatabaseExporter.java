@@ -39,8 +39,10 @@ public class CsvDatabaseExporter implements DatabaseExporter
 
         Cursor expenseTransactions = db.getTransactions(DBHelper.TransactionDbIds.EXPENSE, null, null, startTimeMs, endTimeMs);
         numEntries += expenseTransactions.getCount();
+        expenseTransactions.close();
         Cursor revenueTransactions = db.getTransactions(DBHelper.TransactionDbIds.REVENUE, null, null, startTimeMs, endTimeMs);
         numEntries += revenueTransactions.getCount();
+        revenueTransactions.close();
 
         updater.setTotal(numEntries);
 
