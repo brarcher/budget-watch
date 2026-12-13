@@ -4,7 +4,6 @@ public enum DataFormat
 {
     CSV("text/csv"),
     JSON("application/json"),
-    ZIP("application/zip"),
     ;
 
     private final String mimetype;

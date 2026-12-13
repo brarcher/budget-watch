@@ -1,5 +1,5 @@
 Do you know where your money is going? Do you find it creepy that some financial institutions collect data and can present you with your own spending habits? Do you want to get a handle on your spending, but want to maintain your privacy?
 
-Budget Watch helps you keep track of your spending, and keep your data as your own. After adding some budgets, simply record your data-to-day transactions. You can then view how close your sending is to your budget.
+Budget Watch helps you keep track of your spending while keeping your financial data private and on your device. Create monthly budgets, record your day-to-day expenses and revenues, search and filter transactions as you type, and view your spending across the current month, year-to-date, a specific year, or a custom date range.
 
-The application requires very few permissions, and never attempts to access the Internet. There is an option to backup your cards to local storage. From there you can send the backup somewhere safe.
+The application requires no special permissions and never attempts to access the Internet. You can back up and restore your budgets and transactions as CSV or JSON files at any time.

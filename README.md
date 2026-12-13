@@ -1,26 +1,22 @@
 # Budget Watch
 
-[![Build Status](https://travis-ci.org/brarcher/budget-watch.svg?branch=master)](https://travis-ci.org/brarcher/budget-watch)
+[![Android CI](https://github.com/brarcher/budget-watch/actions/workflows/android.yml/badge.svg)](https://github.com/brarcher/budget-watch/actions/workflows/android.yml)
 
 <a href="https://f-droid.org/repository/browse/?fdid=protect.budgetwatch" target="_blank">
 <img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="90"/></a>
 <a href="https://play.google.com/store/apps/details?id=protect.budgetwatch.play" target="_blank">
 <img src="https://play.google.com/intl/en_us/badges/images/generic/en-play-badge.png" alt="Get it on Google Play" height="90"/></a>
 
-Budget Watch helps manage personal budgets. After adding your budgets, simply record your day-to-day transactions.
-You can then view how close your sending is to your budget.
+Budget Watch helps manage personal budgets offline with no special permissions required. Create monthly budgets, record day-to-day expenses and revenues, search and filter transactions live, and inspect spending across the current month, year-to-date, a specific year, or any custom date range. Back up and restore your data at any time as CSV or JSON.
 
 # Screenshots
-[<img src="https://cloud.githubusercontent.com/assets/5264535/23584126/9f3b6e3e-0125-11e7-8c0a-27d176dd0c00.png" width=250>](https://cloud.githubusercontent.com/assets/5264535/23584126/9f3b6e3e-0125-11e7-8c0a-27d176dd0c00.png)
-[<img src="https://cloud.githubusercontent.com/assets/5264535/23584129/b21da058-0125-11e7-952a-3f8202fe70b4.png" width=250>](https://cloud.githubusercontent.com/assets/5264535/23584129/b21da058-0125-11e7-952a-3f8202fe70b4.png)
-[<img src="https://cloud.githubusercontent.com/assets/5264535/23584136/ec4ebe42-0125-11e7-8a27-c12309bdffe9.png" width=250>](https://cloud.githubusercontent.com/assets/5264535/23584136/ec4ebe42-0125-11e7-8a27-c12309bdffe9.png)
+[<img src="metadata/en-US/images/phoneScreenshots/screenshot01.png" alt="Budgets (Light Mode)" width="250">](metadata/en-US/images/phoneScreenshots/screenshot01.png)
+[<img src="metadata/en-US/images/phoneScreenshots/screenshot02.png" alt="Year-to-Date Budgets (Dark Mode)" width="250">](metadata/en-US/images/phoneScreenshots/screenshot02.png)
+[<img src="metadata/en-US/images/phoneScreenshots/screenshot03.png" alt="Transactions & Live Search" width="250">](metadata/en-US/images/phoneScreenshots/screenshot03.png)
 
-[<img src="https://cloud.githubusercontent.com/assets/5264535/23584137/ed87297a-0125-11e7-8d76-38b77a2938da.png" width=250>](https://cloud.githubusercontent.com/assets/5264535/23584137/ed87297a-0125-11e7-8d76-38b77a2938da.png)
-[<img src="https://cloud.githubusercontent.com/assets/5264535/24686991/1939303c-1985-11e7-828a-836227bdc155.png" width=250>](https://cloud.githubusercontent.com/assets/5264535/24686991/1939303c-1985-11e7-828a-836227bdc155.png)
-[<img src="https://cloud.githubusercontent.com/assets/5264535/23929601/ab0484be-08fd-11e7-9ffa-b003d72605f6.png" width=250>](https://cloud.githubusercontent.com/assets/5264535/23929601/ab0484be-08fd-11e7-9ffa-b003d72605f6.png)
-
-[<img src="https://cloud.githubusercontent.com/assets/5264535/23584139/f12ae6ca-0125-11e7-855e-aaf44bd36873.png" width=250>](https://cloud.githubusercontent.com/assets/5264535/23584139/f12ae6ca-0125-11e7-855e-aaf44bd36873.png)
-[<img src="https://cloud.githubusercontent.com/assets/5264535/23584140/f2b7acf8-0125-11e7-8aea-62e49e1e9cf4.png" width=250>](https://cloud.githubusercontent.com/assets/5264535/23584140/f2b7acf8-0125-11e7-8aea-62e49e1e9cf4.png)
+[<img src="metadata/en-US/images/phoneScreenshots/screenshot04.png" alt="Add Transaction" width="250">](metadata/en-US/images/phoneScreenshots/screenshot04.png)
+[<img src="metadata/en-US/images/phoneScreenshots/screenshot05.png" alt="Backup & Restore" width="250">](metadata/en-US/images/phoneScreenshots/screenshot05.png)
+[<img src="metadata/en-US/images/phoneScreenshots/screenshot06.png" alt="Settings" width="250">](metadata/en-US/images/phoneScreenshots/screenshot06.png)
 
 # Building
 
