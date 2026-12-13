@@ -1,9 +1,14 @@
 package protect.budgetwatch;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.view.Window;
 
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import java.util.Currency;
 import java.util.Locale;
@@ -67,6 +72,28 @@ final class AppPreferences
         else
         {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+        }
+    }
+
+    /**
+     * Ensures status bar and 3-button navigation bar icons use dark foregrounds on light surfaces
+     * and light foregrounds on dark surfaces, including under Android 15+ edge-to-edge mode.
+     */
+    static void applySystemBarAppearance(Activity activity)
+    {
+        int nightFlags = activity.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK;
+        boolean isLightMode = nightFlags != Configuration.UI_MODE_NIGHT_YES;
+        Window window = activity.getWindow();
+        if (window != null)
+        {
+            WindowInsetsControllerCompat controller =
+                    WindowCompat.getInsetsController(window, window.getDecorView());
+            if (controller != null)
+            {
+                controller.setAppearanceLightStatusBars(isLightMode);
+                controller.setAppearanceLightNavigationBars(isLightMode);
+            }
         }
     }
 

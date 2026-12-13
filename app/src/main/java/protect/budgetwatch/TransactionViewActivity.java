@@ -65,6 +65,7 @@ public class TransactionViewActivity extends AppCompatActivity
     {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.transaction_view_activity);
+        AppPreferences.applySystemBarAppearance(this);
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);

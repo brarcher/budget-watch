@@ -60,6 +60,7 @@ public class MainActivity extends AppCompatActivity implements BudgetsFragment.H
         AppPreferences.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.main_activity);
+        AppPreferences.applySystemBarAppearance(this);
 
         toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);

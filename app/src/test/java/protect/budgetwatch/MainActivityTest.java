@@ -148,4 +148,35 @@ public class MainActivityTest
         TextView recreatedTotal = recreated.findViewById(R.id.summaryBudgetTotal);
         assertTrue(recreatedTotal.getText().toString().contains("6,000"));
     }
+
+    @Test
+    public void lightThemeUsesDarkNavigationBarIcons()
+    {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)
+                .create().start().resume().visible();
+        MainActivity activity = controller.get();
+
+        androidx.core.view.WindowInsetsControllerCompat insetsController =
+                androidx.core.view.WindowCompat.getInsetsController(
+                        activity.getWindow(), activity.getWindow().getDecorView());
+        assertNotNull(insetsController);
+        assertTrue(insetsController.isAppearanceLightNavigationBars());
+        assertTrue(insetsController.isAppearanceLightStatusBars());
+    }
+
+    @Test
+    @Config(qualifiers = "night")
+    public void darkThemeUsesLightNavigationBarIcons()
+    {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)
+                .create().start().resume().visible();
+        MainActivity activity = controller.get();
+
+        androidx.core.view.WindowInsetsControllerCompat insetsController =
+                androidx.core.view.WindowCompat.getInsetsController(
+                        activity.getWindow(), activity.getWindow().getDecorView());
+        assertNotNull(insetsController);
+        assertTrue(!insetsController.isAppearanceLightNavigationBars());
+        assertTrue(!insetsController.isAppearanceLightStatusBars());
+    }
 }
