@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Primary Deep Teal Material 3 Light Palette -->
+    <color name="ic_launcher_background">#0D6E6E</color>
     <color name="brand_primary">#0D6E6E</color>
     <color name="brand_on_primary">#FFFFFF</color>
     <color name="brand_primary_container">#C7ECEC</color>
