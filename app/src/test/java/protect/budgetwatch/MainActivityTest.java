@@ -179,4 +179,27 @@ public class MainActivityTest
         assertTrue(!insetsController.isAppearanceLightNavigationBars());
         assertTrue(!insetsController.isAppearanceLightStatusBars());
     }
+
+    @Test
+    public void activeFilterChipsAppearAtFrontOfTransactionsBar()
+    {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)
+                .create().start().resume().visible();
+        MainActivity activity = controller.get();
+
+        activity.openTransactionsForBudget("Dining Out", TimeWindow.thisMonth());
+
+        android.view.ViewGroup row = activity.findViewById(R.id.filterChipsRow);
+        View activeBudget = activity.findViewById(R.id.chipActiveBudget);
+        View dateFilter = activity.findViewById(R.id.chipDateFilter);
+        View typeGroup = activity.findViewById(R.id.typeChipGroup);
+        View budgetPicker = activity.findViewById(R.id.chipBudgetFilter);
+
+        assertEquals(View.VISIBLE, activeBudget.getVisibility());
+        assertEquals(View.VISIBLE, dateFilter.getVisibility());
+        assertEquals(View.GONE, budgetPicker.getVisibility());
+
+        assertTrue(row.indexOfChild(activeBudget) < row.indexOfChild(typeGroup));
+        assertTrue(row.indexOfChild(dateFilter) < row.indexOfChild(typeGroup));
+    }
 }

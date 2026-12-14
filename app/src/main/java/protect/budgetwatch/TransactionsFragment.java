@@ -8,6 +8,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.TextView;
 
@@ -32,10 +33,12 @@ public class TransactionsFragment extends Fragment implements TransactionListAda
     private DBHelper db;
     private EditText searchEditText;
     private ImageButton btnClearSearch;
+    private HorizontalScrollView filterChipsScrollView;
     private ChipGroup typeChipGroup;
     private Chip chipTypeAll;
     private Chip chipTypeExpense;
     private Chip chipTypeRevenue;
+    private Chip chipActiveBudget;
     private Chip chipBudgetFilter;
     private Chip chipDateFilter;
 
@@ -111,10 +114,12 @@ public class TransactionsFragment extends Fragment implements TransactionListAda
 
         searchEditText = view.findViewById(R.id.searchEditText);
         btnClearSearch = view.findViewById(R.id.btnClearSearch);
+        filterChipsScrollView = view.findViewById(R.id.filterChipsScrollView);
         typeChipGroup = view.findViewById(R.id.typeChipGroup);
         chipTypeAll = view.findViewById(R.id.chipTypeAll);
         chipTypeExpense = view.findViewById(R.id.chipTypeExpense);
         chipTypeRevenue = view.findViewById(R.id.chipTypeRevenue);
+        chipActiveBudget = view.findViewById(R.id.chipActiveBudget);
         chipBudgetFilter = view.findViewById(R.id.chipBudgetFilter);
         chipDateFilter = view.findViewById(R.id.chipDateFilter);
 
@@ -189,13 +194,15 @@ public class TransactionsFragment extends Fragment implements TransactionListAda
             refreshData();
         });
 
-        chipBudgetFilter.setOnClickListener(v -> showBudgetPickerDialog());
-        chipBudgetFilter.setOnCloseIconClickListener(v ->
+        chipActiveBudget.setOnClickListener(v -> showBudgetPickerDialog());
+        chipActiveBudget.setOnCloseIconClickListener(v ->
         {
             selectedBudget = null;
             updateFilterChips();
             refreshData();
         });
+
+        chipBudgetFilter.setOnClickListener(v -> showBudgetPickerDialog());
 
         chipDateFilter.setOnCloseIconClickListener(v ->
         {
@@ -225,7 +232,16 @@ public class TransactionsFragment extends Fragment implements TransactionListAda
         if (isAdded())
         {
             updateFilterChips();
+            scrollFiltersToStart();
             refreshData();
+        }
+    }
+
+    private void scrollFiltersToStart()
+    {
+        if (filterChipsScrollView != null)
+        {
+            filterChipsScrollView.post(() -> filterChipsScrollView.scrollTo(0, 0));
         }
     }
 
@@ -252,6 +268,10 @@ public class TransactionsFragment extends Fragment implements TransactionListAda
                 {
                     selectedBudget = which == 0 ? null : budgetNames.get(which - 1);
                     updateFilterChips();
+                    if (selectedBudget != null)
+                    {
+                        scrollFiltersToStart();
+                    }
                     refreshData();
                     dialog.dismiss();
                 })
@@ -263,15 +283,19 @@ public class TransactionsFragment extends Fragment implements TransactionListAda
     {
         if (selectedBudget != null)
         {
-            chipBudgetFilter.setText(selectedBudget);
-            chipBudgetFilter.setCloseIconVisible(true);
-            chipBudgetFilter.setCloseIconResource(R.drawable.ic_close);
-            chipBudgetFilter.setCloseIconTintResource(R.color.brand_on_primary);
-            chipBudgetFilter.setChipBackgroundColorResource(R.color.brand_primary);
-            chipBudgetFilter.setTextColor(requireContext().getColor(R.color.brand_on_primary));
+            chipActiveBudget.setVisibility(View.VISIBLE);
+            chipActiveBudget.setText(selectedBudget);
+            chipActiveBudget.setCloseIconVisible(true);
+            chipActiveBudget.setCloseIconResource(R.drawable.ic_close);
+            chipActiveBudget.setCloseIconTintResource(R.color.brand_on_primary);
+            chipActiveBudget.setChipBackgroundColorResource(R.color.brand_primary);
+            chipActiveBudget.setTextColor(requireContext().getColor(R.color.brand_on_primary));
+            chipBudgetFilter.setVisibility(View.GONE);
         }
         else
         {
+            chipActiveBudget.setVisibility(View.GONE);
+            chipBudgetFilter.setVisibility(View.VISIBLE);
             chipBudgetFilter.setText(getString(R.string.budgetFilterChip) + " ▾");
             chipBudgetFilter.setCloseIconVisible(false);
             chipBudgetFilter.setChipBackgroundColorResource(R.color.card_surface);
