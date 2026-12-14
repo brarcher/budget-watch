@@ -81,6 +81,7 @@
     <string name="budgetAlreadyExists">A budget with that name already exists</string>
     <string name="valueMissing">Please enter an amount</string>
     <string name="valueInvalid">Please enter a valid amount</string>
+    <string name="merchantNameMissing">Please enter a merchant or name</string>
     <string name="deleteBudgetTitle">Delete Budget</string>
     <string name="deleteBudgetMessage">Delete \"%1$s\"? Existing transactions in this budget will be kept.</string>
     <string name="deleteTransactionTitle">Delete Transaction</string>

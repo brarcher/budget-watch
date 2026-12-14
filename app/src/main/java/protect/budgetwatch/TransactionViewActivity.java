@@ -1,6 +1,8 @@
 package protect.budgetwatch;
 
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -21,6 +23,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
@@ -43,6 +46,7 @@ public class TransactionViewActivity extends AppCompatActivity
     private MaterialButtonToggleGroup typeToggle;
     private TextView currencyPrefix;
     private EditText valueEdit;
+    private TextInputLayout nameInputLayout;
     private TextInputEditText nameEdit;
     private AutoCompleteTextView budgetDropdown;
     private TextInputEditText dateEdit;
@@ -76,6 +80,7 @@ public class TransactionViewActivity extends AppCompatActivity
         typeToggle = findViewById(R.id.transactionTypeToggle);
         currencyPrefix = findViewById(R.id.currencyPrefix);
         valueEdit = findViewById(R.id.valueEdit);
+        nameInputLayout = findViewById(R.id.nameInputLayout);
         nameEdit = findViewById(R.id.nameEdit);
         budgetDropdown = findViewById(R.id.budgetDropdown);
         dateEdit = findViewById(R.id.dateEdit);
@@ -84,6 +89,28 @@ public class TransactionViewActivity extends AppCompatActivity
         accountEdit = findViewById(R.id.accountEdit);
         noteEdit = findViewById(R.id.noteEdit);
         saveButton = findViewById(R.id.btnSaveTransaction);
+
+        nameEdit.addTextChangedListener(new TextWatcher()
+        {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after)
+            {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count)
+            {
+                if (nameInputLayout.getError() != null)
+                {
+                    nameInputLayout.setError(null);
+                }
+            }
+
+            @Override
+            public void afterTextChanged(Editable s)
+            {
+            }
+        });
 
         String symbol = AppPreferences.getResolvedCurrencySymbol(this);
         if (symbol.isEmpty())
@@ -342,6 +369,14 @@ public class TransactionViewActivity extends AppCompatActivity
         }
 
         String name = nameEdit.getText() != null ? nameEdit.getText().toString().trim() : "";
+        if (name.isEmpty())
+        {
+            nameInputLayout.setError(getString(R.string.merchantNameMissing));
+            nameEdit.requestFocus();
+            return;
+        }
+        nameInputLayout.setError(null);
+
         String account = accountEdit.getText() != null ? accountEdit.getText().toString().trim() : "";
         String note = noteEdit.getText() != null ? noteEdit.getText().toString().trim() : "";
 
