@@ -9,7 +9,8 @@ import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -50,6 +51,10 @@ public class MainActivityTest
         View emptyBudgets = activity.findViewById(R.id.emptyBudgetsCard);
         assertNotNull(emptyBudgets);
         assertEquals(View.VISIBLE, emptyBudgets.getVisibility());
+
+        MaterialButton newBudgetBtn = activity.findViewById(R.id.btnNewBudget);
+        assertNotNull(newBudgetBtn);
+        assertEquals(activity.getString(R.string.newBudgetButton), newBudgetBtn.getText().toString());
     }
 
     @Test
@@ -59,8 +64,9 @@ public class MainActivityTest
                 .create().start().resume().visible();
         MainActivity activity = controller.get();
 
-        FloatingActionButton fab = activity.findViewById(R.id.fabAddTransaction);
+        ExtendedFloatingActionButton fab = activity.findViewById(R.id.fabAddTransaction);
         assertNotNull(fab);
+        assertEquals(activity.getString(R.string.addTransactionFab), fab.getText().toString());
         fab.performClick();
 
         ShadowActivity shadowActivity = shadowOf(activity);

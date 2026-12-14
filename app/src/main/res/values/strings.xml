@@ -14,7 +14,8 @@
 
     <!-- Actions & Labels -->
     <string name="add">Add</string>
-    <string name="newBudgetButton">New</string>
+    <string name="newBudgetButton">Budget</string>
+    <string name="addTransactionFab">Transaction</string>
     <string name="save">Save</string>
     <string name="saveExpense">Save Expense</string>
     <string name="saveRevenue">Save Revenue</string>

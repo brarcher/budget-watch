@@ -30,6 +30,11 @@ import java.util.List;
  */
 public class TransactionsFragment extends Fragment implements TransactionListAdapter.Listener
 {
+    interface Host
+    {
+        void setFabExtended(boolean extended);
+    }
+
     private DBHelper db;
     private EditText searchEditText;
     private ImageButton btnClearSearch;
@@ -131,6 +136,25 @@ public class TransactionsFragment extends Fragment implements TransactionListAda
         adapter = new TransactionListAdapter(this);
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         recyclerView.setAdapter(adapter);
+        recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener()
+        {
+            @Override
+            public void onScrolled(@NonNull RecyclerView rv, int dx, int dy)
+            {
+                if (!(getActivity() instanceof Host))
+                {
+                    return;
+                }
+                if (dy > 12)
+                {
+                    ((Host) getActivity()).setFabExtended(false);
+                }
+                else if (dy < -12 || !rv.canScrollVertically(-1))
+                {
+                    ((Host) getActivity()).setFabExtended(true);
+                }
+            }
+        });
 
         setupSearchAndFilters();
         if (!searchQuery.isEmpty())

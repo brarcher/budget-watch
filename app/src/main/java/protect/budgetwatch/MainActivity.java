@@ -21,11 +21,11 @@ import androidx.fragment.app.FragmentManager;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
 import java.util.Calendar;
 
-public class MainActivity extends AppCompatActivity implements BudgetsFragment.Host
+public class MainActivity extends AppCompatActivity implements BudgetsFragment.Host, TransactionsFragment.Host
 {
     private static final String TAG = "BudgetWatch";
     private static final String TAG_BUDGETS = "tab_budgets";
@@ -34,6 +34,7 @@ public class MainActivity extends AppCompatActivity implements BudgetsFragment.H
 
     private MaterialToolbar toolbar;
     private BottomNavigationView bottomNav;
+    private ExtendedFloatingActionButton fabAddTransaction;
     private BudgetsFragment budgetsFragment;
     private TransactionsFragment transactionsFragment;
     private TransactionDatabaseChangedReceiver dbChangedReceiver;
@@ -66,7 +67,7 @@ public class MainActivity extends AppCompatActivity implements BudgetsFragment.H
         setSupportActionBar(toolbar);
 
         bottomNav = findViewById(R.id.bottomNav);
-        FloatingActionButton fab = findViewById(R.id.fabAddTransaction);
+        fabAddTransaction = findViewById(R.id.fabAddTransaction);
 
         FragmentManager fm = getSupportFragmentManager();
         budgetsFragment = (BudgetsFragment) fm.findFragmentByTag(TAG_BUDGETS);
@@ -104,7 +105,7 @@ public class MainActivity extends AppCompatActivity implements BudgetsFragment.H
         bottomNav.setSelectedItemId(activeTabId);
         switchToTab(activeTabId);
 
-        fab.setOnClickListener(v -> launchNewTransaction());
+        fabAddTransaction.setOnClickListener(v -> launchNewTransaction());
 
         registerDbChangedReceiver();
     }
@@ -126,6 +127,8 @@ public class MainActivity extends AppCompatActivity implements BudgetsFragment.H
             toolbar.setTitle(tabId == R.id.nav_transactions ? R.string.transactionsTitle : R.string.app_name);
         }
 
+        setFabExtended(true);
+
         if (tabId == R.id.nav_transactions && transactionsFragment.isAdded())
         {
             transactionsFragment.refreshData();
@@ -133,6 +136,23 @@ public class MainActivity extends AppCompatActivity implements BudgetsFragment.H
         else if (budgetsFragment.isAdded())
         {
             budgetsFragment.refreshData();
+        }
+    }
+
+    @Override
+    public void setFabExtended(boolean extended)
+    {
+        if (fabAddTransaction == null)
+        {
+            return;
+        }
+        if (extended)
+        {
+            fabAddTransaction.extend();
+        }
+        else
+        {
+            fabAddTransaction.shrink();
         }
     }
 
