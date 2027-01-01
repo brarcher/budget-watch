@@ -53,6 +53,7 @@
 
     <!-- Filter Chips -->
     <HorizontalScrollView
+        android:id="@+id/filterChipsScrollView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
@@ -60,10 +61,34 @@
         android:scrollbars="none">
 
         <LinearLayout
+            android:id="@+id/filterChipsRow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
+
+            <!-- Active dismissible filter pills appear first so they are never hidden off-screen -->
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipActiveBudget"
+                style="@style/BudgetWatch.FilterChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:checkable="false"
+                android:visibility="gone"
+                app:closeIcon="@drawable/ic_close"
+                app:closeIconEnabled="true" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipDateFilter"
+                style="@style/BudgetWatch.FilterChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:checkable="false"
+                android:visibility="gone"
+                app:closeIcon="@drawable/ic_close"
+                app:closeIconEnabled="true" />
 
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/typeChipGroup"
@@ -105,17 +130,6 @@
                 android:layout_marginStart="8dp"
                 android:checkable="false"
                 android:text="@string/budgetFilterChip" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipDateFilter"
-                style="@style/BudgetWatch.FilterChip"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:checkable="false"
-                android:visibility="gone"
-                app:closeIcon="@drawable/ic_close"
-                app:closeIconEnabled="true" />
 
         </LinearLayout>
 

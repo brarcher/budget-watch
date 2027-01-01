@@ -172,4 +172,32 @@ public class TransactionViewActivityTest
         assertEquals(0, db.getTransactionCount(DBHelper.TransactionDbIds.EXPENSE));
         db.close();
     }
+
+    @Test
+    public void emptyMerchantNameDoesNotSave()
+    {
+        Intent intent = new Intent();
+        intent.putExtra(TransactionViewActivity.EXTRA_TYPE, DBHelper.TransactionDbIds.EXPENSE);
+
+        ActivityController<TransactionViewActivity> controller =
+                Robolectric.buildActivity(TransactionViewActivity.class, intent)
+                        .create().start().resume().visible();
+        TransactionViewActivity activity = controller.get();
+
+        EditText valueEdit = activity.findViewById(R.id.valueEdit);
+        valueEdit.setText("19.95");
+
+        MaterialButton saveButton = activity.findViewById(R.id.btnSaveTransaction);
+        saveButton.performClick();
+
+        assertFalse(activity.isFinishing());
+        com.google.android.material.textfield.TextInputLayout nameInputLayout =
+                activity.findViewById(R.id.nameInputLayout);
+        assertEquals(activity.getString(R.string.merchantNameMissing),
+                nameInputLayout.getError().toString());
+
+        DBHelper db = new DBHelper(activity);
+        assertEquals(0, db.getTransactionCount(DBHelper.TransactionDbIds.EXPENSE));
+        db.close();
+    }
 }

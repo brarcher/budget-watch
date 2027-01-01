@@ -45,7 +45,7 @@
 
     </LinearLayout>
 
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
         android:id="@+id/fabAddTransaction"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -53,8 +53,11 @@
         android:layout_marginEnd="20dp"
         android:layout_marginBottom="92dp"
         android:contentDescription="@string/newTransactionTitle"
+        android:text="@string/addTransactionFab"
+        android:textAllCaps="false"
+        android:textColor="@color/brand_on_primary"
         app:backgroundTint="@color/brand_primary"
-        app:srcCompat="@drawable/ic_add"
-        app:tint="@color/brand_on_primary" />
+        app:icon="@drawable/ic_add"
+        app:iconTint="@color/brand_on_primary" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

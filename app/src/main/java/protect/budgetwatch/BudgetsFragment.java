@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.util.Pair;
+import androidx.core.widget.NestedScrollView;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -37,6 +38,7 @@ public class BudgetsFragment extends Fragment implements BudgetListAdapter.Liste
     interface Host
     {
         void openTransactionsForBudget(String budgetName, TimeWindow window);
+        void setFabExtended(boolean extended);
     }
 
     private DBHelper db;
@@ -141,6 +143,26 @@ public class BudgetsFragment extends Fragment implements BudgetListAdapter.Liste
         View.OnClickListener newBudgetClick = v -> showBudgetEditorDialog(null);
         view.findViewById(R.id.btnNewBudget).setOnClickListener(newBudgetClick);
         view.findViewById(R.id.btnEmptyCreateBudget).setOnClickListener(newBudgetClick);
+
+        if (view instanceof NestedScrollView)
+        {
+            ((NestedScrollView) view).setOnScrollChangeListener(
+                    (NestedScrollView.OnScrollChangeListener) (v, scrollX, scrollY, oldScrollX, oldScrollY) ->
+                    {
+                        if (!(getActivity() instanceof Host))
+                        {
+                            return;
+                        }
+                        if (scrollY > oldScrollY + 12)
+                        {
+                            ((Host) getActivity()).setFabExtended(false);
+                        }
+                        else if (scrollY < oldScrollY - 12 || scrollY == 0)
+                        {
+                            ((Host) getActivity()).setFabExtended(true);
+                        }
+                    });
+        }
 
         return view;
     }
