@@ -16,28 +16,8 @@
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
+# Preserve line number information so Play Console / R8 Retrace can
+# deobfuscate crash stack traces using the generated mapping.txt, while
+# stripping original source file names from the release DEX.
 -keepattributes SourceFile,LineNumberTable
-
-# This keep the class and method names the same, for debugging stack traces
--dontobfuscate
-
--dontwarn javax.annotation.*
--dontwarn javax.annotation.concurrent.*
--dontwarn sun.misc.Unsafe
-
-# For Guava:
--dontwarn com.google.common.base.**
--keep class com.google.common.base.** {*;}
--dontwarn com.google.errorprone.annotations.**
--keep class com.google.errorprone.annotations.** {*;}
--dontwarn com.google.j2objc.annotations.**
--keep class com.google.j2objc.annotations.** { *; }
--dontwarn java.lang.ClassValue
--keep class java.lang.ClassValue { *; }
--dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
--keep class org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement { *; }
-
-# For SearchView in appcompat
--keep class android.support.v7.widget.SearchView { *; }
+-renamesourcefileattribute SourceFile
