@@ -7,8 +7,8 @@ android {
         applicationId "protect.budgetwatch"
         minSdk 23
         targetSdk 37
-        versionCode 31
-        versionName "1.0"
+        versionCode 32
+        versionName "1.01"
     }
     buildFeatures {
         buildConfig = true
